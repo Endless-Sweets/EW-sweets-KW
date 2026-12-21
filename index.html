@@ -4,12 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hotel Accounts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f1f1f1; --panel:#fff; --ink:#151515; --muted:#6b6b6b; --line:#e0e0e0;
     --brand:#c8102e; --brand-ink:#fff; --brand-soft:#fbe4e7; --link:#b30f29;
     --red:#c0392b; --red-soft:#fbe9e7; --amber:#b9770e; --amber-soft:#fdf3e1;
-    --green:#1e8449; --green-soft:#e6f4ea; --radius:10px;
+    --green:#1e8449; --green-soft:#e6f4ea; --radius:6px;
     --header:#111; --field:#fff; --field-line:#cfcfcf; --hover:#f7f7f7; --hint-ink:#7a0a1c; --danger-line:#f0c4be; --chip:#ececec;
     color-scheme:light;
   }
@@ -38,10 +40,10 @@
   :root[data-accent="teal"] header{border-bottom:0}
   :root[data-accent="grey"] header{border-bottom-color:#555}
   .swatches{display:flex;gap:10px;flex-wrap:wrap}
-  .swatch{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+  .swatch{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}
   .swatch.on{border-color:var(--brand)}
   .swatch i{display:inline-block;width:34px;height:22px;border-radius:6px;overflow:hidden;background:linear-gradient(90deg,#111 50%,var(--c) 50%)}
-  .theme-btn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;margin-left:6px}
+  .theme-btn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:5px;padding:6px 10px;font:inherit;cursor:pointer;margin-left:6px}
   header{gap:10px;padding:12px 16px} nav button{padding:7px 9px;font-size:14.5px}
   #userbtn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sync{margin-left:auto;font-size:12px;color:#fff;opacity:.85;white-space:nowrap}
@@ -55,19 +57,19 @@
   .req{border-left:4px solid var(--amber)} .req.returned{border-left-color:var(--red)} .req.sent{border-left-color:var(--green)} .req.cancelled{border-left-color:var(--line)}
   .pill{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--chip);font-size:12px;color:var(--muted)}
   .theme-btn:hover{background:rgba(255,255,255,.24)}
-  .loc-btn{background:transparent;border:0;color:#fff;font:inherit;font-size:18px;font-weight:650;cursor:pointer;padding:4px 8px;margin-left:-8px;border-radius:8px;display:flex;align-items:center;gap:6px}
+  .loc-btn{background:transparent;border:0;color:#fff;font:inherit;font-size:18px;font-weight:650;cursor:pointer;padding:4px 8px;margin-left:-8px;border-radius:5px;display:flex;align-items:center;gap:6px}
   .loc-btn:hover{background:rgba(255,255,255,.14)}
-  .loc-menu{position:absolute;top:54px;left:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);min-width:260px;padding:6px;z-index:50}
-  .loc-menu button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer}
+  .loc-menu{position:absolute;top:54px;left:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 40px rgba(0,0,0,.25);min-width:260px;padding:6px;z-index:50}
+  .loc-menu button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;padding:9px 12px;border-radius:5px;cursor:pointer}
   .loc-menu button:hover{background:var(--hover)}
   .loc-menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
   .loc-menu .cur{font-weight:700} .loc-menu .meta{margin-left:auto;font-size:12px;color:var(--muted)}
   *{box-sizing:border-box}
-  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  body{margin:0;font:15px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
   header{position:relative;background:var(--header);color:var(--brand-ink);padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
   nav{display:flex;gap:4px;flex-wrap:wrap}
-  nav button{background:transparent;border:0;color:#cfcfcf;padding:7px 12px;border-radius:8px;font:inherit;cursor:pointer}
+  nav button{background:transparent;border:0;color:#cfcfcf;padding:7px 12px;border-radius:5px;font:inherit;cursor:pointer}
   nav button.active,nav button:hover{background:rgba(255,255,255,.16);color:#fff}
   main{max-width:1150px;margin:0 auto;padding:20px}
   h2{font-size:20px;margin:0 0 14px}
@@ -87,12 +89,12 @@
   th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600;cursor:default}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   tr.click{cursor:pointer} tr.click:hover td{background:var(--hover)}
-  .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:5px;padding:8px 14px;font:inherit;cursor:pointer;white-space:nowrap}
   .btn:hover{filter:brightness(1.08)}
   .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
   .btn.danger{background:var(--panel);color:var(--red);border:1px solid var(--danger-line)}
   .btn.sm{padding:5px 10px;font-size:13px}
-  input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);color:var(--ink);width:100%}
+  input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--field-line);border-radius:5px;background:var(--field);color:var(--ink);width:100%}
   textarea{min-height:90px;resize:vertical}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
   label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
@@ -108,7 +110,7 @@
   .empty{color:var(--muted);text-align:center;padding:26px 10px}
   .search{max-width:280px}
   .filter{width:auto}
-  dialog{background:var(--panel);color:var(--ink);border-radius:14px;padding:0;width:min(680px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog{background:var(--panel);color:var(--ink);border-radius:5px;padding:0;width:min(680px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
   dialog::backdrop{background:rgba(20,30,40,.45)}
   .dlg-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
   .dlg-h h2{margin:0;font-size:17px}
@@ -120,19 +122,29 @@
   .timeline li:last-child{border-bottom:0}
   .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px}
   .kv div:nth-child(odd){color:var(--muted);font-size:13px}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2a33;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2a33;color:#fff;padding:10px 18px;border-radius:5px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
   .toast.show{opacity:1}
-  .hint{background:var(--brand-soft);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--hint-ink)}
+  .hint{background:var(--brand-soft);border-radius:5px;padding:10px 12px;font-size:13px;color:var(--hint-ink)}
   a{color:var(--link)}
   @media print{header,nav,.btn{display:none!important}main{padding:0}}
+
+  .brandlogo{height:30px;max-width:120px;object-fit:contain;background:#fff;border-radius:4px;padding:2px 4px}
+  .brandname{font-weight:700;letter-spacing:-.01em}
+  .locname{font-weight:500;font-size:14px;opacity:.9;padding:2px 8px;border:1px solid rgba(255,255,255,.35);border-radius:4px;margin-left:4px}
+  .caret{font-size:11px}
+  #brandbar{display:none;cursor:default} body.auth #brandbar{display:flex} body.auth #locbtn{display:none}
+  h2{letter-spacing:-.015em;font-weight:700} h3{font-weight:650}
+  .badge,.pill,.navcount{border-radius:4px}
+  header{gap:8px;padding:10px 16px} nav{gap:0} nav button{padding:6px 9px;font-size:14px}
+  .theme-btn{font-size:13px;padding:5px 9px;margin-left:4px} .sync{font-size:12px}
 </style>
 </head>
 <body>
 <header>
-  <button class="loc-btn" id="locbtn" title="Switch location"></button>
+  <span id="brandbar" class="loc-btn"></span><button class="loc-btn" id="locbtn" title="Switch location"></button>
   <nav id="nav"></nav>
   <span class="sync" id="sync"></span>
-  <button class="theme-btn" id="refreshbtn" title="Get the latest changes from your team">⟳</button>
+  <button class="theme-btn" id="refreshbtn" title="Get the latest changes from your team">Refresh</button>
   <button class="theme-btn" id="userbtn" title="Your account"></button>
   <button class="theme-btn" id="themebtn" title="Switch light / dark mode"></button>
   <div class="loc-menu" id="locmenu" hidden></div>
@@ -270,7 +282,7 @@ Thank you for your business!
 const SB_URL='https://vszptzswucidooibmraj.supabase.co';
 const SB_KEY='sb_publishable_m20nH3IY1Ts4330XLe05zw_zJ2UNIop';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-const LOC_KEYS=['myCompany','bizAddress','bizEmail','payInstructions','invTerms','nextInvNo','taxRate','followupDays','aiPitch','aiAuto','aiCount','aiArea','aiCustomArea','aiLastRun'];
+const LOC_KEYS=['logo','myCompany','bizAddress','bizEmail','payInstructions','invTerms','nextInvNo','taxRate','followupDays','aiPitch','aiAuto','aiCount','aiArea','aiCustomArea','aiLastRun'];
 const PREF_KEY='hotelAccounts.cloud.prefs';
 let ROOT={theme:'system',accent:'teal',accentChosen:true,current:null,mailVia:'gmail',mailAccount:'',lastBackup:null};
 try{ Object.assign(ROOT,JSON.parse(localStorage.getItem(PREF_KEY)||'{}')); }catch(e){}
@@ -342,7 +354,7 @@ function mirror(t,r){
 function setSync(state,err){
   const el=$('#sync'); if(!el) return;
   el.className='sync'+(state==='error'?' err':'');
-  el.textContent=state==='saving'?'Saving…':state==='error'?'⚠ Not saved: tap to retry':state==='saved'?'✓ Saved':'';
+  el.textContent=state==='saving'?'Saving…':state==='error'?'Not saved. Tap to retry':state==='saved'?'✓ Saved':'';
   el.title=err?(err.message||String(err)):'';
   el.onclick=state==='error'?()=>{ dirty=true; flush(); }:null;
   if(state==='error') toast('Could not save to the cloud: '+(err&&err.message||err));
@@ -414,7 +426,7 @@ function invBadge(inv){
   return '<span class="badge blue">Open</span>';
 }
 function fuBadge(a){
-  if(a.recurring) return '<span class="badge green">🔁 Recurring</span>';
+  if(a.recurring) return '<span class="badge green">Recurring</span>';
   if(!a.nextFollowUp) return '<span class="badge">None</span>';
   const d = daysBetween(todayStr(), a.nextFollowUp);
   if(d<0) return `<span class="badge red">${-d}d overdue</span>`;
@@ -434,10 +446,10 @@ document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.cl
 function setupNav(){
   const pend=DB.email_requests.filter(r=>r.status==='pending').length, ret=DB.email_requests.filter(r=>r.status==='returned'&&r.rep_id===ME.id).length;
   const items=isAdmin()
-    ?[['dashboard','Dashboard'],['accounts','Accounts'],['invoices','Invoices'],['prospects','✨ AI Prospects'],['queue','✉ Email Queue'+(pend?`<span class="navcount">${pend}</span>`:'')],['team','👥 Team'],['commissions','💰 Commissions'],['templates','Templates'],['settings','Settings']]
-    :[['dashboard','Dashboard'],['accounts','My Hotels'],['invoices','Invoices'],['prospects','Prospects'],['queue','✉ My Emails'+(ret?`<span class="navcount">${ret}</span>`:'')],['commissions','💰 My Commission'],['settings','Settings']];
+    ?[['dashboard','Dashboard'],['accounts','Accounts'],['invoices','Invoices'],['prospects','Prospects'],['queue','Approvals'+(pend?`<span class="navcount">${pend}</span>`:'')],['team','Team'],['commissions','Commissions'],['templates','Templates'],['settings','Settings']]
+    :[['dashboard','Dashboard'],['accounts','My Hotels'],['invoices','Invoices'],['prospects','Prospects'],['queue','My Emails'+(ret?`<span class="navcount">${ret}</span>`:'')],['commissions','My Commission'],['settings','Settings']];
   $('#nav').innerHTML=items.map(([v,t])=>`<button data-view="${v}">${t}</button>`).join('');
-  $('#userbtn').textContent='👤 '+(ME.name||ME.email).split(' ')[0];
+  $('#userbtn').textContent=''+(ME.name||ME.email).split(' ')[0];
 }
 function render(){
   if(!ME) return;
@@ -464,9 +476,9 @@ function vDashboard(){
   const backupWarn = isAdmin() && DB.accounts.length && (!ROOT.lastBackup || daysBetween(ROOT.lastBackup,t)>30);
   const aging = [[0,30],[31,60],[61,90],[91,99999]].map(([lo,hi])=>overdue.filter(i=>{const d=daysBetween(i.dueDate,t);return d>=lo&&d<=hi}).reduce((s,i)=>s+balance(i),0));
   return `
-  ${!S.accounts.length?`<div class="panel hint" style="margin-bottom:14px">${isAdmin()?`👋 Welcome! Add your first hotel under <b>Accounts</b>, or bring in everything from the offline app under <b>Settings → Import from the offline app</b>. Invite salespeople from the <b>Team</b> tab.`:`👋 Welcome, ${esc((ME.name||'').split(' ')[0]||'there')}! You don't have any hotels in ${esc(curLoc().name)} yet. Your admin can assign hotels to you, or add your own with <b>+ Add Hotel</b>. Use the location name at the top-left to switch locations.`}</div>`:''}
+  ${!S.accounts.length?`<div class="panel hint" style="margin-bottom:14px">${isAdmin()?`Welcome! Add your first hotel under <b>Accounts</b>, or bring in everything from the offline app under <b>Settings → Import from the offline app</b>. Invite salespeople from the <b>Team</b> tab.`:`Welcome, ${esc((ME.name||'').split(' ')[0]||'there')}! You don't have any hotels in ${esc(curLoc().name)} yet. Your admin can assign hotels to you, or add your own with <b>+ Add Hotel</b>. Use the location name at the top-left to switch locations.`}</div>`:''}
   ${emailPanel()}
-  ${backupWarn?`<div class="panel hint" style="margin-bottom:14px;background:var(--amber-soft);color:var(--amber)">💾 Your data is saved online. For extra safety, <a href="#" onclick="go('settings');return false">download a backup</a> about once a month.</div>`:''}
+  ${backupWarn?`<div class="panel hint" style="margin-bottom:14px;background:var(--amber-soft);color:var(--amber)">Your data is saved online. For extra safety, <a href="#" onclick="go('settings');return false">download a backup</a> about once a month.</div>`:''}
   <div class="grid cards" style="margin-bottom:14px">
     <div class="panel stat amber"><div class="n">${due.length}</div><div class="l">Follow-ups due now</div></div>
     <div class="panel stat"><div class="n">${open.length}</div><div class="l">Open invoices</div></div>
@@ -474,7 +486,7 @@ function vDashboard(){
     <div class="panel stat red"><div class="n">${money(totalOver)}</div><div class="l">Past due (${overdue.length})</div></div>
   </div>
   <div class="panel" style="margin-bottom:14px">
-    <div class="row" style="margin-bottom:8px"><h3 style="margin:0">🔁 Recurring orders</h3>
+    <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Recurring orders</h3>
       ${ordersDue.length?`<span class="badge amber">${ordersDue.length} due soon</span>`:''}<span class="spacer"></span>
       <button class="btn sm" id="neworder">+ Set up recurring order</button></div>
     ${orders.length?`<table><tr><th>Hotel</th><th>How often</th><th>Next order</th><th class="num">Order total</th><th></th></tr>
@@ -484,13 +496,13 @@ function vDashboard(){
       <td class="small">${esc(o.freq==='custom'?`Every ${o.every} days`:FREQ[o.freq])}</td>
       <td>${o.paused?'':`<div>${fmtDate(o.nextDate)}</div>`}${badge}</td>
       <td class="num">${money(tot)}</td>
-      <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-editorder="${a.id}">Edit</button> ${!o.paused?`<button class="btn sm ${d!==null&&d<=3?'':'ghost'}" data-orderinv="${a.id}">🧾 Invoice</button>`:''}</td></tr>`; }).join('')}</table>`
+      <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-editorder="${a.id}">Edit</button> ${!o.paused?`<button class="btn sm ${d!==null&&d<=3?'':'ghost'}" data-orderinv="${a.id}">Invoice</button>`:''}</td></tr>`; }).join('')}</table>`
     :'<div class="empty">No recurring orders yet. Click <b>+ Set up recurring order</b> to add one and see its due dates here.</div>'}
   </div>
   <div class="grid two">
     <div class="panel">
       <h3>Follow-ups due</h3>
-      ${due.length?`<table>${due.map(a=>`<tr class="click" data-acct="${a.id}"><td><b>${esc(a.name)}</b><div class="small muted">${esc(a.contact||'')}</div></td><td>${fuBadge(a)}</td><td class="num"><button class="btn sm" data-email="${a.id}">✉ Email</button></td></tr>`).join('')}</table>`:'<div class="empty">Nothing due. Nice work! ✅</div>'}
+      ${due.length?`<table>${due.map(a=>`<tr class="click" data-acct="${a.id}"><td><b>${esc(a.name)}</b><div class="small muted">${esc(a.contact||'')}</div></td><td>${fuBadge(a)}</td><td class="num"><button class="btn sm" data-email="${a.id}">Email</button></td></tr>`).join('')}</table>`:'<div class="empty">Nothing due. Nice work! </div>'}
       ${upcoming.length?`<h3 style="margin-top:18px">Next 7 days</h3><table>${upcoming.map(a=>`<tr class="click" data-acct="${a.id}"><td>${esc(a.name)}</td><td class="num">${fuBadge(a)}</td></tr>`).join('')}</table>`:''}
     </div>
     <div class="panel">
@@ -558,7 +570,7 @@ bind.accounts = () => {
       <td class="small">${a.lastContact?fmtDate(a.lastContact):'—'}</td><td>${fuBadge(a)}</td>
       ${isAdmin()?`<td><select class="filter" data-assign="${a.id}" onclick="event.stopPropagation()" style="padding:4px 6px;font-size:13px"><option value="">Unassigned</option>${reps().map(p=>`<option value="${p.id}" ${a.repId===p.id?'selected':''}>${esc(p.name||p.email)}</option>`).join('')}</select></td>`:''}
       <td class="num">${ob?money(ob):'<span class="muted">—</span>'}</td>
-      <td class="num"><button class="btn sm" data-email="${a.id}">✉</button></td></tr>`}).join('')}</table>`
+      <td class="num"><button class="btn sm" data-email="${a.id}">Email</button></td></tr>`}).join('')}</table>`
       :`<div class="empty">${S.accounts.length?'No hotels match.':'No hotels yet. Click <b>+ Add Hotel</b> to get started.'}</div>`;
     bindCommon();
     document.querySelectorAll('[data-assign]').forEach(sel=>sel.onchange=()=>{ const a=acct(sel.dataset.assign); a.repId=sel.value||null; save(); toast(`${a.name} → ${repName(a.repId)}`); });
@@ -579,13 +591,13 @@ function vAccount(id){
   const invs=S.invoices.filter(i=>i.accountId===id).sort((x,y)=>(y.issueDate||'').localeCompare(x.issueDate||''));
   const open=invs.filter(isOpen); const ob=open.reduce((s,i)=>s+balance(i),0);
   const acts=S.activities.filter(x=>x.accountId===id).sort((x,y)=>y.ts-x.ts);
-  const icon={email:'✉️',call:'📞',visit:'🏨',note:'📝',payment:'💵',invoice:'🧾'};
+  const icon={email:'',call:'',visit:'',note:'',payment:'',invoice:''};
   return `<div class="row" style="margin-bottom:14px">
     <button class="btn ghost sm" onclick="go('accounts')">← Accounts</button>
     <h2 style="margin:0">${esc(a.name)}</h2>
     <span class="badge ${a.status==='Active'?'green':a.status==='Prospect'?'blue':''}">${esc(a.status)}</span>
     <span class="spacer"></span>
-    <button class="btn" id="em">✉ Send follow-up</button>
+    <button class="btn" id="em">Send follow-up</button>
     <button class="btn ghost" id="log">+ Log call / visit / note</button>
     <button class="btn ghost" id="ed">Edit</button>
   </div>
@@ -611,13 +623,13 @@ function vAccount(id){
         <button class="btn sm" id="addinv">+ Invoice</button></div>
       ${invs.length?`<table><tr><th>#</th><th>Due</th><th>Status</th><th class="num">Balance</th><th></th></tr>
       ${invs.map(i=>`<tr><td>${esc(i.number)}<div class="small muted">${money(i.amount)}</div></td><td class="small">${fmtDate(i.dueDate)}</td><td>${invBadge(i)}</td><td class="num">${money(balance(i))}</td>
-        <td class="num"><button class="btn sm ghost" data-printinv="${i.id}" title="View / print / save PDF">🖨</button> ${isOpen(i)?`<button class="btn sm ghost" data-remind="${i.id}">Remind</button>${isAdmin()?` <button class="btn sm ghost" data-payinv="${i.id}">Pay</button>`:''}`:''} <button class="btn sm ghost" data-editinv="${i.id}">Edit</button></td></tr>`).join('')}</table>`
+        <td class="num"><button class="btn sm ghost" data-printinv="${i.id}" title="View / print / save PDF">PDF</button> ${isOpen(i)?`<button class="btn sm ghost" data-remind="${i.id}">Remind</button>${isAdmin()?` <button class="btn sm ghost" data-payinv="${i.id}">Pay</button>`:''}`:''} <button class="btn sm ghost" data-editinv="${i.id}">Edit</button></td></tr>`).join('')}</table>`
       :'<div class="empty">No invoices yet.</div>'}
     </div>
   </div>
   <div class="grid two" style="margin-top:14px">
     <div class="panel">
-      <div class="row" style="margin-bottom:8px"><h3 style="margin:0">📋 Menu &amp; pricing</h3><span class="spacer"></span>
+      <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Menu &amp; pricing</h3><span class="spacer"></span>
         ${S.accounts.some(x=>x.id!==a.id&&(x.menu||[]).length)?'<button class="btn sm ghost" id="copymenu">Copy from…</button>':''}
         <button class="btn sm" id="addmenu">+ Item</button></div>
       ${(a.menu||[]).length?`<table><tr><th>Item</th><th class="num">Price</th><th>Bulk pricing</th><th></th></tr>
@@ -627,7 +639,7 @@ function vAccount(id){
       :'<div class="empty">No menu yet. Add the items this hotel buys and their special or bulk prices.</div>'}
     </div>
     <div class="panel">
-      <div class="row" style="margin-bottom:8px"><h3 style="margin:0">🔁 Recurring order</h3><span class="spacer"></span>
+      <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Recurring order</h3><span class="spacer"></span>
         ${(a.menu||[]).length?`<button class="btn sm ${a.order?'ghost':''}" id="editorder">${a.order?'Edit order':'+ Set up order'}</button>`:''}</div>
       ${a.order&&orderLines(a).length?(()=>{ const L=orderLines(a), tot=L.reduce((t,x)=>t+x.qty*x.rate,0), o=a.order, d=o.nextDate?daysBetween(todayStr(),o.nextDate):null;
         return `<div class="row small" style="margin-bottom:8px"><span class="badge ${o.paused?'':'green'}">${o.paused?'Paused':esc(o.freq==='custom'?`Every ${o.every} days`:FREQ[o.freq])}</span>
@@ -636,7 +648,7 @@ function vAccount(id){
         ${L.map(x=>`<tr><td>${esc(x.desc)}</td><td class="num">${x.qty}</td><td class="num">${money(x.rate)}</td><td class="num">${money(x.qty*x.rate)}</td></tr>`).join('')}
         <tr><td colspan="3" class="num"><b>Order total</b></td><td class="num"><b>${money(tot)}</b></td></tr></table>
         ${o.note?`<div class="small muted" style="margin-top:6px">${esc(o.note)}</div>`:''}
-        <div style="margin-top:10px"><button class="btn sm" id="orderinv">🧾 Create invoice from this order</button></div>`; })()
+        <div style="margin-top:10px"><button class="btn sm" id="orderinv">Create invoice from this order</button></div>`; })()
       :`<div class="empty">${(a.menu||[]).length?'No recurring order. Set one up to invoice it in one click each time.':'Add menu items first, then set up a recurring order.'}</div>`}
     </div>
   </div>
@@ -694,7 +706,7 @@ bind.invoices = () => {
     ${rows.map(i=>`<tr class="click" data-acct="${i.accountId}"><td><b>${esc(acct(i.accountId)?.name||'?')}</b>${i.description?`<div class="small muted">${esc(i.description)}</div>`:''}</td><td>${esc(i.number)}</td>
       <td class="small">${fmtDate(i.issueDate)}</td><td class="small">${fmtDate(i.dueDate)}</td><td>${invBadge(i)}</td>
       <td class="num">${money(i.amount)}</td><td class="num"><b>${money(balance(i))}</b></td>
-      <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-printinv="${i.id}" title="View / print / save PDF">🖨</button> ${isOpen(i)?`<button class="btn sm ghost" data-remind="${i.id}">Remind</button>${isAdmin()?` <button class="btn sm ghost" data-payinv="${i.id}">Pay</button>`:''}`:''} <button class="btn sm ghost" data-editinv="${i.id}">Edit</button></td></tr>`).join('')}
+      <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-printinv="${i.id}" title="View / print / save PDF">PDF</button> ${isOpen(i)?`<button class="btn sm ghost" data-remind="${i.id}">Remind</button>${isAdmin()?` <button class="btn sm ghost" data-payinv="${i.id}">Pay</button>`:''}`:''} <button class="btn sm ghost" data-editinv="${i.id}">Edit</button></td></tr>`).join('')}
     <tr><td colspan="6" class="num"><b>Total balance</b></td><td class="num"><b>${money(tot)}</b></td><td></td></tr></table>`
     :`<div class="empty">${S.invoices.length?'No invoices match this filter.':'No invoices yet.'}</div>`;
     bindCommon();
@@ -729,7 +741,7 @@ function vSettings(){
   const s=S.settings, admin=isAdmin();
   return `<h2>Settings</h2>
   <div class="grid two">
-   <div class="panel"><h3>👤 Your profile</h3>
+   <div class="panel"><h3>Your profile</h3>
     <div class="form">
       <div><label>Your name (used in email signatures)</label><input id="s_name" value="${esc(s.myName)}"></div>
       <div><label>Your phone</label><input id="s_ph" value="${esc(s.myPhone)}"></div>
@@ -743,9 +755,11 @@ function vSettings(){
     <p class="small muted">Signed in as <b>${esc(ME.email)}</b> · ${admin?'Admin':'Salesperson'}${!admin?` · commission ${esc(ME.commission_rate)}%`:''}</p>
     <div class="row"><button class="btn" id="psave">Save profile</button><button class="btn ghost" id="pw">Change password</button><span class="spacer"></span><button class="btn danger" id="signout">Sign out</button></div>
    </div>
-   ${admin?`<div class="panel"><h3>🏢 Business info for ${esc(curLoc().name)} (invoices &amp; emails)</h3>
+   ${admin?`<div class="panel"><h3>Business info for ${esc(curLoc().name)} (invoices &amp; emails)</h3>
     <div class="form">
-      <div><label>Company</label><input id="s_co" value="${esc(s.myCompany)}"></div>
+      <div><label>Company name (shown at the top and on invoices)</label><input id="s_co" value="${esc(s.myCompany)}"></div>
+      <div><label>Logo (shown at the top and on invoices)</label><div class="row">${s.logo?`<img src="${esc(s.logo)}" alt="" style="max-height:40px;max-width:160px;background:#fff;padding:3px;border:1px solid var(--line);border-radius:4px">`:''}
+        <label class="btn ghost sm" style="margin:0">${s.logo?'Change':'Upload logo'}<input type="file" id="s_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>${s.logo?'<button class="btn ghost sm" id="s_nologo">Remove</button>':''}</div></div>
       <div><label>Business email (shown on invoices)</label><input id="s_bem" value="${esc(s.bizEmail)}"></div>
       <div class="full"><label>Business address (shown on invoices)</label><textarea id="s_addr" style="min-height:60px">${esc(s.bizAddress)}</textarea></div>
       <div><label>Default next invoice # (for hotels without their own series)</label><input id="s_nin" value="${esc(s.nextInvNo)}"></div>
@@ -756,16 +770,16 @@ function vSettings(){
     </div>
     <div style="margin-top:14px"><button class="btn" id="ssave">Save business info</button></div>
    </div>`:''}
-   <div class="panel" style="grid-column:1/-1"><h3>🎨 Appearance (this device)</h3>
+   <div class="panel" style="grid-column:1/-1"><h3>Appearance (this device)</h3>
     <div class="swatches">
       <button class="swatch ${(ROOT.accent||'teal')==='teal'?'on':''}" data-accent="teal" style="--c:#0f7c8c"><i style="background:linear-gradient(90deg,#0f7c8c 50%,#fff 50%);border:1px solid var(--line)"></i>Classic (teal &amp; white)</button>
       <button class="swatch ${ROOT.accent==='red'?'on':''}" data-accent="red" style="--c:#c8102e"><i></i>Black &amp; Red</button>
       <button class="swatch ${ROOT.accent==='grey'?'on':''}" data-accent="grey" style="--c:#8a8a8a"><i></i>Black &amp; Grey</button>
       <span class="spacer"></span>
-      <button class="swatch" id="tgl">${document.documentElement.dataset.theme==='dark'?'☀️ Switch to light mode':'🌙 Switch to dark mode'}</button>
+      <button class="swatch" id="tgl">${document.documentElement.dataset.theme==='dark'?'Switch to light mode':'Switch to dark mode'}</button>
     </div>
    </div>
-   ${admin?`<div class="panel" style="grid-column:1/-1"><h3>✨ AI prospect finder (${esc(curLoc().name)})</h3>
+   ${admin?`<div class="panel" style="grid-column:1/-1"><h3>AI prospect finder (${esc(curLoc().name)})</h3>
     <div class="form">
       <div class="full"><label>What do you sell, and who is your ideal hotel customer?</label>
         <textarea id="s_pitch">${esc(s.aiPitch)}</textarea></div>
@@ -778,7 +792,7 @@ function vSettings(){
     <p class="small muted">The key is stored in your database where only admins can read it. Salespeople never see it. Each search costs roughly $0.25–$1 on your Anthropic account.</p>
     <button class="btn" id="aisave">Save AI settings</button>
    </div>
-   <div class="panel" style="grid-column:1/-1"><h3>💾 Backup &amp; import</h3>
+   <div class="panel" style="grid-column:1/-1"><h3>Backup &amp; import</h3>
     <p class="small muted">Everything is stored in your Supabase database. A backup file is an extra copy of all locations for your records. Last downloaded: <b>${ROOT.lastBackup?fmtDate(ROOT.lastBackup):'never'}</b>.</p>
     <div class="row"><button class="btn" id="bk">⬇ Download backup</button>
     <label class="btn ghost" style="margin:0;color:var(--ink);font-size:15px">⬆ Import from the offline app<input type="file" id="imp" accept=".json" hidden></label></div>
@@ -793,6 +807,8 @@ bind.settings = () => {
   $('#psave').onclick=()=>{ Object.assign(S.settings,{myName:$('#s_name').value.trim(),myPhone:$('#s_ph').value.trim()}); if($('#s_via')) Object.assign(S.settings,{mailVia:$('#s_via').value,mailAccount:$('#s_acct').value.trim()}); save(); toast('Profile saved'); };
   $('#pw').onclick=async()=>{ const p=prompt('New password (at least 6 characters):'); if(!p) return; if(p.length<6) return alert('Password must be at least 6 characters.'); const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not change password: '+error.message:'Password changed.'); };
   $('#signout').onclick=signOut;
+  if($('#s_logo')) $('#s_logo').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.settings.logo=await shrinkImage(f); save(); toast('Logo saved'); render(); }catch(x){ alert(x.message); } };
+  if($('#s_nologo')) $('#s_nologo').onclick=()=>{ S.settings.logo=''; ROOT.brandLogo=''; save(); render(); };
   if($('#ssave')) $('#ssave').onclick=()=>{ Object.assign(S.settings,{myCompany:$('#s_co').value.trim(),followupDays:Math.max(1,parseInt($('#s_fu').value)||14),bizAddress:$('#s_addr').value.trim(),bizEmail:$('#s_bem').value.trim(),nextInvNo:$('#s_nin').value.trim(),invTerms:Math.max(0,parseInt($('#s_terms').value)||0),taxRate:Math.max(0,parseFloat($('#s_tax').value)||0),payInstructions:$('#s_pay').value.trim()}); save(); toast('Business info saved'); };
   if($('#aisave')) $('#aisave').onclick=()=>{ Object.assign(S.settings,{aiPitch:$('#s_pitch').value.trim(),aiKey:$('#s_key').value.trim(),aiAuto:$('#s_auto').value,aiCount:Math.min(25,Math.max(3,parseInt($('#s_cnt').value)||10)),aiCustomArea:($('#s_carea')?.value||'').trim()}); save(); toast('AI settings saved'); };
   if($('#bk')) $('#bk').onclick=async()=>{ await flush();
@@ -858,7 +874,7 @@ function accountForm(id){
     <div class="full"><label>Next invoice # for this hotel (optional: give each hotel its own series, e.g. 2145 for Sunset Key)</label><input id="f_invno" value="${esc(id&&(a.nextInvNo||S.invoices.some(x=>x.accountId===id))?nextInvoiceNumber(id):'')}" placeholder="Leave blank to use the default numbering (${esc(S.settings.nextInvNo||'1001')})"></div>
     <div><label>Status</label><select id="f_status">${['Active','Prospect','Inactive'].map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
     <div><label>Next follow-up (optional)</label><input id="f_fu" type="date" value="${esc(a.nextFollowUp||'')}"></div>
-    <div class="full"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="f_rec" style="width:auto" ${a.recurring?'checked':''}> 🔁 Recurring account: no follow-up reminders</label></div>
+    <div class="full"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="f_rec" style="width:auto" ${a.recurring?'checked':''}> Recurring account: no follow-up reminders</label></div>
     ${isAdmin()?`<div><label>Salesperson</label><select id="f_rep"><option value="">Unassigned</option>${reps().map(p=>`<option value="${p.id}" ${a.repId===p.id?'selected':''}>${esc(p.name||p.email)}</option>`).join('')}</select></div>
     <div><label>Commission % for this hotel (blank = salesperson's default)</label><input id="f_comm" type="number" step="0.01" min="0" value="${esc(a.commissionRate??'')}"></div>`:''}
     <div class="full"><label>Notes</label><textarea id="f_notes">${esc(a.notes)}</textarea></div></div>`,
@@ -1031,8 +1047,8 @@ function printInvoice(id){
   .bar button{font:inherit;padding:8px 16px;border-radius:8px;border:0;background:${pc};color:#fff;cursor:pointer}
   @media print{.bar{display:none}body{margin:0}}
   </style></head><body>
-  <div class="bar"><button onclick="print()">🖨 Print / Save as PDF</button> <span style="color:#66737c;font-size:13px">To get a PDF to attach in Gmail, choose <b>Save as PDF</b> as the printer.</span></div>
-  <div class="top"><div><div class="co">${esc(st.myCompany||st.myName||'Your Company')}</div><div>${nl(st.bizAddress)}</div><div>${esc([st.myPhone,st.bizEmail].filter(Boolean).join(' · '))}</div></div>
+  <div class="bar"><button onclick="print()">Print / Save as PDF</button> <span style="color:#66737c;font-size:13px">To get a PDF to attach in Gmail, choose <b>Save as PDF</b> as the printer.</span></div>
+  <div class="top"><div>${st.logo?`<img src="${esc(st.logo)}" alt="" style="max-height:70px;max-width:240px;margin-bottom:8px;display:block">`:''}<div class="co">${esc(st.myCompany||st.myName||'Your Company')}</div><div>${nl(st.bizAddress)}</div><div>${esc([st.myPhone,st.bizEmail].filter(Boolean).join(' · '))}</div></div>
     <div style="text-align:right"><h1>INVOICE</h1><div><b>#${esc(i.number)}</b></div>${!isOpen(i)&&i.status!=='Void'?'<div class="paid">PAID</div>':''}${i.status==='Void'?'<div class="paid" style="color:#c0392b">VOID</div>':''}</div></div>
   <div class="meta"><div><div class="lbl">Bill to</div><b>${esc(a?.name||'')}</b><br>${a?.contact2||a?.contact?esc(a.contact2||a.contact)+'<br>':''}${nl((a?.address||'').replace(/^[\s,]+/,''))}</div>
     <div style="text-align:right"><div class="lbl">Invoice date</div>${fmtDate(i.issueDate)}<div class="lbl" style="margin-top:8px">Due date</div><b>${fmtDate(i.dueDate)}</b>
@@ -1060,13 +1076,13 @@ function paymentForm(invId){
     const amt=parseFloat(v('f_amt'))||0; if(amt<=0) return alert('Enter an amount.');
     S.payments.push({id:uid(),invoiceId:i.id,amount:amt,paidOn:v('f_dt')||todayStr(),ref:v('f_ref')}); i.paid=(Number(i.paid)||0)+amt;
     logActivity(i.accountId,'payment',v('f_ref'),{subject:`Payment ${money(amt)} on #${i.number}${isOpen(i)?` (${money(balance(i))} remaining)`:' – paid in full'}`,date:v('f_dt')||todayStr()});
-    save(); dlg.close(); toast(isOpen(i)?'Partial payment recorded':'Invoice paid in full 🎉'); render();
+    save(); dlg.close(); toast(isOpen(i)?'Partial payment recorded':'Invoice paid in full '); render();
   };
 }
 
 function logForm(id){
   openDlg('Log activity',`<div class="form">
-    <div><label>Type</label><select id="f_type"><option value="call">📞 Phone call</option><option value="visit">🏨 Site visit</option><option value="email">✉️ Email (sent elsewhere)</option><option value="note">📝 Note</option></select></div>
+    <div><label>Type</label><select id="f_type"><option value="call">Phone call</option><option value="visit">Site visit</option><option value="email">Email (sent elsewhere)</option><option value="note">Note</option></select></div>
     <div><label>Date</label><input id="f_dt" type="date" value="${todayStr()}"></div>
     <div class="full"><label>Summary</label><input id="f_sub" placeholder="e.g. Spoke with GM about Q1 order"></div>
     <div class="full"><label>Details</label><textarea id="f_txt"></textarea></div>
@@ -1135,11 +1151,11 @@ function composeEmail(accountId,opts={}){
     <div class="full"><label>Subject</label><input id="f_sub"></div>
     <div class="full"><label>Message</label><textarea id="f_body" style="min-height:240px"></textarea></div>
     <div><label>Next follow-up (optional)</label><input id="f_fu" type="date" value="${a.recurring?'':addDays(todayStr(),S.settings.followupDays)}"></div></div>
-    <p class="small muted" id="attachhint">📎 ${isAdmin()?'To attach the invoice: click <a href="#" id="prev">🖨 open the invoice</a>, choose <b>Save as PDF</b>, then attach that PDF in Gmail before sending.':'The invoice (<a href="#" id="prev">preview</a>) will be attached by your admin when they approve and send this email.'}</p>
+    <p class="small muted" id="attachhint">${isAdmin()?'To attach the invoice: click <a href="#" id="prev">open the invoice</a>, choose <b>Save as PDF</b>, then attach that PDF in Gmail before sending.':'The invoice (<a href="#" id="prev">preview</a>) will be attached by your admin when they approve and send this email.'}</p>
     ${!isAdmin()?'<p class="small hint" style="padding:8px 10px;border-radius:8px">This goes to your admin for approval. They may edit it before sending it.</p>':''}
     ${!S.settings.myName?'<p class="small" style="color:var(--amber)">Tip: add your name &amp; phone under Settings so your signature fills in.</p>':''}`,
   isAdmin()?`<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn ghost" id="copy">Copy text</button><button class="btn" id="send">${{gmail:'Send with Gmail',outlook:'Send with Outlook',o365:'Send with Outlook',mailto:'Open in email app'}[S.settings.mailVia]||'Send'}</button>`
-  :`<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn" id="request">📨 Request to send</button>`);
+  :`<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn" id="request">Request to send</button>`);
   const tplSel=dlg.querySelector('#f_tpl'), invSel=dlg.querySelector('#f_inv');
   const refresh=()=>{
     const t=S.templates.find(x=>x.id===tplSel.value); if(!t) return;
@@ -1166,7 +1182,7 @@ function composeEmail(accountId,opts={}){
     const t=S.templates.find(x=>x.id===tplSel.value);
     const row={id:uid(),account_id:a.id,invoice_id:(t&&t.kind==='invoice'&&invSel.value)||null,to_addr:to,cc:v('f_cc'),subject:v('f_sub'),body:dlg.querySelector('#f_body').value};
     const {error}=await sb.from('email_requests').insert(row);
-    if(error){ btn.disabled=false; btn.textContent='📨 Request to send'; return alert('Could not send the request: '+error.message); }
+    if(error){ btn.disabled=false; btn.textContent='Request to send'; return alert('Could not send the request: '+error.message); }
     DB.email_requests.push({...row,rep_id:ME.id,status:'pending',admin_note:'',created_at:new Date().toISOString()});
     logActivity(a.id,'email','',{subject:'Email requested (waiting for approval): '+row.subject});
     if(v('f_fu')) a.nextFollowUp=v('f_fu');
@@ -1202,6 +1218,15 @@ function openMail(to,cc,sub,body){
   const w=window.open(url,'_blank'); if(!w){ alert('Your browser blocked the pop-up. Allow pop-ups for this page and try again.'); return false; } return true;
 }
 
+
+function companyName(){ const l=curLoc(); return (l.settings&&l.settings.myCompany)||(DB.locations.find(x=>x.settings&&x.settings.myCompany)||{settings:{}}).settings.myCompany||ROOT.brand||'Hotel Accounts'; }
+function companyLogo(){ const l=curLoc(); return (l.settings&&l.settings.logo)||(DB.locations.find(x=>x.settings&&x.settings.logo)||{settings:{}}).settings.logo||ROOT.brandLogo||''; }
+function brandHTML(withLoc){ const logo=companyLogo();
+  return `${logo?`<img src="${esc(logo)}" alt="" class="brandlogo">`:''}<span class="brandname">${esc(companyName())}</span>${withLoc?`<span class="locname">${esc(curLoc().name)} <span class="caret">▾</span></span>`:''}`; }
+function shrinkImage(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onerror=rej; r.onload=()=>{ const img=new Image(); img.onerror=()=>rej(new Error('That file is not an image.')); img.onload=()=>{
+  const k=Math.min(1,320/img.width,120/img.height), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/png')); }; img.src=r.result; }; r.readAsDataURL(file); }); }
+
 /* ============ Email requests (reps draft → admin approves) ============ */
 const locOfAccount=id=>{ const a=DB.accounts.find(x=>x.id===id); return a?DB.locations.find(l=>l.id===a.location_id):null; };
 const acctName=id=>{ const a=DB.accounts.find(x=>x.id===id); return a?(a.data.name||'Hotel'):'(hotel removed)'; };
@@ -1209,11 +1234,11 @@ const reqBadge=r=>({pending:'<span class="badge amber">Waiting for approval</spa
 const ago=ts=>{ const d=daysBetween(String(ts).slice(0,10),todayStr()); return d<=0?'today':d===1?'yesterday':d+' days ago'; };
 function emailPanel(){
   if(isAdmin()){ const p=DB.email_requests.filter(r=>r.status==='pending'); if(!p.length) return '';
-    return `<div class="panel req" style="margin-bottom:14px"><div class="row"><h3 style="margin:0">✉ ${p.length} email${p.length>1?'s':''} waiting for your approval</h3><span class="spacer"></span><button class="btn sm" onclick="go('queue')">Review now</button></div>
+    return `<div class="panel req" style="margin-bottom:14px"><div class="row"><h3 style="margin:0">${p.length} email${p.length>1?'s':''} waiting for your approval</h3><span class="spacer"></span><button class="btn sm" onclick="go('queue')">Review now</button></div>
       <div class="small muted" style="margin-top:6px">${p.slice(0,4).map(r=>`${esc(repName(r.rep_id))} → ${esc(acctName(r.account_id))}: “${esc(r.subject)}”`).join('<br>')}</div></div>`; }
   const mine=DB.email_requests.filter(r=>r.rep_id===ME.id), ret=mine.filter(r=>r.status==='returned'), pend=mine.filter(r=>r.status==='pending');
   if(!ret.length&&!pend.length) return '';
-  return `<div class="panel req ${ret.length?'returned':''}" style="margin-bottom:14px"><div class="row"><h3 style="margin:0">✉ My email requests</h3><span class="spacer"></span><button class="btn sm ghost" onclick="go('queue')">Open</button></div>
+  return `<div class="panel req ${ret.length?'returned':''}" style="margin-bottom:14px"><div class="row"><h3 style="margin:0">My email requests</h3><span class="spacer"></span><button class="btn sm ghost" onclick="go('queue')">Open</button></div>
     <div class="small" style="margin-top:6px">${ret.length?`<b style="color:var(--red)">${ret.length} sent back to you with notes.</b> `:''}${pend.length?`${pend.length} waiting for approval.`:''}</div></div>`;
 }
 let queueTab='pending';
@@ -1221,7 +1246,7 @@ function vQueue(){
   const admin=isAdmin(), all=DB.email_requests.filter(r=>admin||r.rep_id===ME.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
   const tabs=admin?{pending:'Waiting for approval',returned:'Sent back',sent:'Sent',all:'All'}:{pending:'Waiting',returned:'Sent back to me',sent:'Sent',all:'All'};
   const rows=all.filter(r=>queueTab==='all'||r.status===queueTab);
-  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">${admin?'✉ Email approval queue':'✉ My email requests'}</h2></div>
+  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">${admin?'Email approval queue':'My email requests'}</h2></div>
   ${admin?'':'<div class="panel hint" style="margin-bottom:14px">Emails you write go to your admin for approval. If one is sent back, read the note, fix it, and resubmit.</div>'}
   <div class="row" style="margin-bottom:12px">${Object.entries(tabs).map(([k,t])=>`<button class="btn sm ${queueTab===k?'':'ghost'}" data-qt="${k}">${t} (${k==='all'?all.length:all.filter(r=>r.status===k).length})</button>`).join('')}</div>
   ${rows.length?rows.map(r=>`<div class="panel req ${r.status}" style="margin-bottom:10px">
@@ -1255,7 +1280,7 @@ function reviewRequest(id){
     <div><label>CC</label><input id="q_cc" value="${esc(r.cc)}" ${editable?'':'disabled'}></div>
     <div class="full"><label>Subject</label><input id="q_sub" value="${esc(r.subject)}" ${editable?'':'disabled'}></div>
     <div class="full"><label>Message</label><textarea id="q_body" style="min-height:260px" ${editable?'':'disabled'}>${esc(r.body)}</textarea></div></div>
-    ${admin&&r.invoice_id?`<p class="small muted">📎 This email is about an invoice. ${inv?'<a href="#" id="q_prev">🖨 Open the invoice</a>, save it as a PDF, and attach it in Gmail before sending.':'Switch to the hotel\u2019s location to open the invoice PDF.'}</p>`:''}`,
+    ${admin&&r.invoice_id?`<p class="small muted">This email is about an invoice. ${inv?'<a href="#" id="q_prev">Open the invoice</a>, save it as a PDF, and attach it in Gmail before sending.':'Switch to the hotel\u2019s location to open the invoice PDF.'}</p>`:''}`,
   admin&&editable?`<button class="btn ghost" id="q_ret" style="margin-right:auto">Send back…</button><button class="btn ghost" onclick="dlg.close()">Close</button><button class="btn" id="q_ok">✓ Approve &amp; ${{gmail:'open in Gmail',outlook:'open in Outlook',o365:'open in Outlook',mailto:'open email app'}[S.settings.mailVia]||'send'}</button>`
   :!admin&&editable?`<button class="btn ghost" onclick="dlg.close()">Close</button><button class="btn" id="q_ok">${r.status==='returned'?'Resubmit for approval':'Save changes'}</button>`
   :`<button class="btn" onclick="dlg.close()">Close</button>`);
@@ -1290,10 +1315,10 @@ function vTeam(){
   const people=DB.profiles.slice().sort((a,b)=>({pending:0,admin:1,rep:2,disabled:3}[a.role]-{pending:0,admin:1,rep:2,disabled:3}[b.role])||(a.name||a.email).localeCompare(b.name||b.email));
   const link=location.origin+location.pathname;
   const invites=DB.team_invites.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">👥 Team</h2><span class="spacer"></span><button class="btn" id="addmember">+ Add team member</button></div>
+  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Team</h2><span class="spacer"></span><button class="btn" id="addmember">+ Add team member</button></div>
   <div class="panel hint" style="margin-bottom:14px"><b>Add someone:</b> click <b>+ Add team member</b>, enter their name, email and commission, and send the invite. When they create their account with that email, they're approved automatically.<br>
   <span class="small">App link: <code>${esc(link)}</code>. People who sign up without an invite show up below as <b>Waiting for approval</b>.</span></div>
-  ${invites.length?`<div class="panel" style="margin-bottom:14px"><h3>✉ Invited, not signed up yet</h3><table><tr><th>Person</th><th>Role</th><th class="num">Commission %</th><th>Invited</th><th></th></tr>
+  ${invites.length?`<div class="panel" style="margin-bottom:14px"><h3>Invited, not signed up yet</h3><table><tr><th>Person</th><th>Role</th><th class="num">Commission %</th><th>Invited</th><th></th></tr>
   ${invites.map(i=>`<tr><td><b>${esc(i.name||'(no name)')}</b><div class="small muted">${esc(i.email)}</div></td><td>${i.role==='admin'?'Admin':'Salesperson'}</td><td class="num">${esc(i.commission_rate)}%</td><td class="small">${ago(i.created_at)}</td>
     <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-resend="${esc(i.email)}">Resend invite</button> <button class="btn sm ghost" data-editinv="${esc(i.email)}">Edit</button> <button class="btn sm ghost" data-delinv="${esc(i.email)}" title="Cancel invite">✕</button></td></tr>`).join('')}</table></div>`:''}
   <div class="panel"><table><tr><th>Person</th><th>Role</th><th class="num">Commission %</th><th class="num">Hotels</th><th></th></tr>
@@ -1398,14 +1423,14 @@ function vCommissions(){
   const detail=(list,unassigned)=>`<table style="margin-top:8px"><tr><th>Date paid</th><th>Hotel</th><th>Invoice</th><th class="num">Collected</th><th class="num">Rate</th><th class="num">Commission</th>${admin&&!unassigned?'<th class="num">Status</th>':''}</tr>
     ${list.map(r=>`<tr><td class="small">${fmtDate(r.date)}</td><td>${esc(r.hotel)}<div class="small muted">${esc(r.loc||'')}</div></td><td>#${esc(r.inv)}</td><td class="num">${money(r.amount)}</td><td class="num">${r.rate}%</td><td class="num">${unassigned?'—':money(r.comm)}</td>
       ${admin&&!unassigned?`<td class="num" style="white-space:nowrap">${r.ok?`<span class="badge green" title="Approved ${fmtDate(String(r.okOn).slice(0,10))}">✓ Approved</span> <button class="btn sm ghost" data-unok="${r.id}" title="Take back approval">↺</button>`:`<button class="btn sm" data-okc="${r.id}">Approve</button>`}</td>`:''}</tr>`).join('')}</table>`;
-  if(!admin) return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">💰 My commission</h2><span class="spacer"></span>
+  if(!admin) return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">My commission</h2><span class="spacer"></span>
     <select class="filter" id="cm">${months.concat(['all']).map(m=>`<option value="${m}" ${m===commMonth?'selected':''}>${mname(m)}</option>`).join('')}</select></div>
   <div class="panel hint" style="margin-bottom:14px">Your commission shows here once your admin has approved it.</div>
   <div class="grid cards" style="margin-bottom:14px"><div class="panel stat"><div class="n">${money(sum(rows,'amount'))}</div><div class="l">Collected (approved) · ${mname(commMonth)}</div></div>
     <div class="panel stat green"><div class="n">${money(sum(rows,'comm'))}</div><div class="l">My approved commission</div></div></div>
   <div class="panel">${rows.length?detail(rows):'<div class="empty">No approved commission in this period yet.</div>'}</div>`;
   const assigned=rows.filter(r=>r.repId), waiting=assigned.filter(r=>!r.ok);
-  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">💰 Commissions</h2><span class="spacer"></span>
+  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Commissions</h2><span class="spacer"></span>
     <select class="filter" id="cshow"><option value="all" ${commShow==='all'?'selected':''}>Approved &amp; waiting</option><option value="wait" ${commShow==='wait'?'selected':''}>Waiting for approval</option><option value="ok" ${commShow==='ok'?'selected':''}>Approved only</option></select>
     <select class="filter" id="cm">${months.concat(['all']).map(m=>`<option value="${m}" ${m===commMonth?'selected':''}>${mname(m)}</option>`).join('')}</select>
     <button class="btn ghost" id="ccsv">Export CSV</button></div>
@@ -1490,9 +1515,9 @@ When finished, reply with ONLY a JSON array (no other text) of objects with exac
       added++;
     }
     st.aiLastRun=todayStr(); save();
-    aiMsg=''; toast(added?`✨ Found ${added} new prospect${added>1?'s':''}`:'No new prospects this time, try again or change the area');
+    aiMsg=''; toast(added?`Found ${added} new prospect${added>1?'s':''}`:'No new prospects this time, try again or change the area');
   }catch(e){
-    aiMsg='⚠️ '+(e.message==='Failed to fetch'?'Could not reach the AI service. Check your internet connection.':e.message);
+    aiMsg=''+(e.message==='Failed to fetch'?'Could not reach the AI service. Check your internet connection.':e.message);
   }finally{ aiBusy=false; if(view==='prospects'||view==='dashboard') render(); }
 }
 
@@ -1500,8 +1525,8 @@ let leadFilter='new';
 function vProspects(){
   const st=S.settings, counts={new:0,added:0,dismissed:0}; S.leads.forEach(l=>counts[l.status]=(counts[l.status]||0)+1);
   const rows=S.leads.filter(l=>leadFilter==='all'||l.status===leadFilter);
-  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">✨ AI Prospects</h2><span class="spacer"></span>
-    ${isAdmin()?`<select class="filter" id="area">${Object.entries({all:'Key West → Miami Beach (all)',keywest:'Key West',middlekeys:'Middle & Lower Keys',upperkeys:'Upper Keys',miami:'Homestead / Miami',miamibeach:'Miami Beach',...(st.aiCustomArea?{custom:'📍 '+st.aiCustomArea}:{})}).map(([k,t])=>`<option value="${k}" ${st.aiArea===k?'selected':''}>${t}</option>`).join('')}</select>
+  return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">AI Prospects</h2><span class="spacer"></span>
+    ${isAdmin()?`<select class="filter" id="area">${Object.entries({all:'Key West → Miami Beach (all)',keywest:'Key West',middlekeys:'Middle & Lower Keys',upperkeys:'Upper Keys',miami:'Homestead / Miami',miamibeach:'Miami Beach',...(st.aiCustomArea?{custom:''+st.aiCustomArea}:{})}).map(([k,t])=>`<option value="${k}" ${st.aiArea===k?'selected':''}>${t}</option>`).join('')}</select>
     <button class="btn" id="find" ${aiBusy?'disabled':''}>${aiBusy?'⏳ Searching…':'Find new prospects'}</button>`:''}</div>
   ${!isAdmin()?'<div class="panel hint" style="margin-bottom:14px">These are prospects your admin found and passed to you. Add the good ones to your hotels.</div>':''}
   ${isAdmin()&&!st.aiKey?`<div class="panel hint" style="margin-bottom:14px">To turn this on, add your Claude API key and a short description of what you sell under <a href="#" onclick="go('settings');return false">Settings</a>.</div>`:''}
@@ -1555,22 +1580,22 @@ function maybeAutoProspect(){
 /* ============ Theme & location switcher ============ */
 const mq=window.matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){ document.documentElement.dataset.accent=ROOT.accent||'teal'; const t=ROOT.theme==='system'?(mq.matches?'dark':'light'):ROOT.theme; document.documentElement.dataset.theme=t;
-  const b=$('#themebtn'); b.textContent=t==='dark'?'☀️ Light':'🌙 Dark'; b.title=`Currently ${t} mode${ROOT.theme==='system'?' (following your device)':''}. Click to switch.`; }
+  const b=$('#themebtn'); b.textContent=t==='dark'?'Light mode':'Dark mode'; b.title=`Currently ${t} mode${ROOT.theme==='system'?' (following your device)':''}. Click to switch.`; }
 mq.addEventListener?.('change',applyTheme);
 $('#themebtn').onclick=()=>{ ROOT.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'; saveRoot(); applyTheme(); };
 applyTheme();
 
 function drawHeader(){
-  $('#locbtn').innerHTML=`🌴 ${esc(curLoc().name)} <span style="font-size:13px;opacity:.8">${ROOT.locations.length>1?'▾ switch':'▾'}</span>`;
-  document.title=`${curLoc().name} – Hotel Accounts`;
+  $('#locbtn').innerHTML=brandHTML(true);
+  document.title=`${companyName()} · ${curLoc().name}`; ROOT.brand=companyName(); ROOT.brandLogo=companyLogo(); saveRoot();
 }
 function locMenu(){
   const m=$('#locmenu'), admin=isAdmin();
   const counts=l=>{ const n=DB.accounts.filter(a=>a.location_id===l.id).length; return `${n} hotel${n===1?'':'s'}`; };
   m.innerHTML=`<div class="small muted" style="padding:6px 12px">${admin?'Your locations':'Locations'}</div>
    ${ROOT.locations.map(l=>`<button data-loc="${l.id}" class="${l.id===curLoc().id?'cur':''}">${l.id===curLoc().id?'✓':'&nbsp;&nbsp;'} ${esc(l.name)}<span class="meta">${counts(l)}</span></button>`).join('')}
-   ${admin?`<hr><button id="locadd">➕ Add a location</button><button id="locren">✏️ Rename "${esc(curLoc().name)}"</button>
-   ${ROOT.locations.length>1?`<button id="locdel" style="color:var(--red)">🗑 Delete "${esc(curLoc().name)}"</button>`:''}`:''}`;
+   ${admin?`<hr><button id="locadd">Add a location</button><button id="locren">Rename "${esc(curLoc().name)}"</button>
+   ${ROOT.locations.length>1?`<button id="locdel" style="color:var(--red)">Delete "${esc(curLoc().name)}"</button>`:''}`:''}`;
   m.hidden=false;
   m.querySelectorAll('[data-loc]').forEach(b=>b.onclick=()=>switchLoc(b.dataset.loc));
   if(!admin) return;
@@ -1600,8 +1625,9 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#locmenu').hidd
 
 /* ============ Sign in & start-up ============ */
 function authScreen(mode='in',msg=''){
-  ME=null; document.body.classList.add('auth'); $('#locbtn').innerHTML='🌴 Hotel Accounts';
+  ME=null; document.body.classList.add('auth'); $('#brandbar').innerHTML=brandHTML(false); document.title=companyName();
   $('#app').innerHTML=`<div class="panel authbox">
+    ${companyLogo()?`<img src="${esc(companyLogo())}" alt="" style="display:block;max-height:64px;max-width:240px;margin-bottom:16px">`:''}
     <h2>${mode==='up'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
     <p class="small muted">${mode==='up'?'After you create your account, the admin approves it before you can see any hotels.':'Hotel accounts, invoices and follow-ups for your team.'}</p>
     ${msg?`<div class="hint" style="padding:10px 12px;border-radius:8px;margin:10px 0">${msg}</div>`:''}
