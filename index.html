@@ -811,7 +811,8 @@ function vSettings(){
         <option value="outlook" ${s.mailVia==='outlook'?'selected':''}>Outlook.com / Hotmail</option>
         <option value="o365" ${s.mailVia==='o365'?'selected':''}>Outlook (work / Microsoft 365)</option>
         <option value="mailto" ${s.mailVia==='mailto'?'selected':''}>My computer's email app</option></select></div>
-      <div><label>Your email address (picks the right Gmail account)</label><input id="s_acct" type="email" value="${esc(s.mailAccount)}"></div>`:''}
+      <div><label>Send from this Gmail address</label><input id="s_acct" type="email" value="${esc(s.mailAccount)}" placeholder="you@gmail.com">
+        <div class="small muted" style="margin-top:4px">Emails open in this exact Gmail account, even if you're signed into several. You must be signed into it in this browser. <a href="#" id="s_testmail">Test it</a></div></div>`:''}
     </div>
     <p class="small muted">Signed in as <b>${esc(ME.email)}</b> · ${admin?'Admin':'Salesperson'}${!admin?` · commission ${esc(ME.commission_rate)}%`:''}</p>
     <div class="row"><button class="btn" id="psave">Save profile</button><button class="btn ghost" id="pw">Change password</button><span class="spacer"></span><button class="btn danger" id="signout">Sign out</button></div>
@@ -874,9 +875,11 @@ bind.settings = () => {
       if(error) return alert(error.code==='23505'?`The username "${un}" is taken. Please choose another.`:/username/.test(error.message)?'Usernames need a quick database update first (run supabase-usernames.sql in Supabase).':'Could not save the username: '+error.message);
       ME.username=un; const p=person(ME.id); if(p) p.username=un; $('#s_user').value=un||'';
     }
-    Object.assign(S.settings,{myName:$('#s_name').value.trim(),myPhone:$('#s_ph').value.trim()}); if($('#s_via')) Object.assign(S.settings,{mailVia:$('#s_via').value,mailAccount:$('#s_acct').value.trim()}); save(); toast('Profile saved'); };
+    Object.assign(S.settings,{myName:$('#s_name').value.trim(),myPhone:$('#s_ph').value.trim()}); if($('#s_via')) Object.assign(S.settings,{mailVia:$('#s_via').value,mailAccount:$('#s_acct').value.trim()}); save(); toast('Profile saved');
+    if($('#s_via')) sb.auth.updateUser({data:{mailVia:S.settings.mailVia,mailAccount:S.settings.mailAccount}}).catch(()=>{}); };
   $('#pw').onclick=async()=>{ const p=prompt('New password (at least 6 characters):'); if(!p) return; if(p.length<6) return alert('Password must be at least 6 characters.'); const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not change password: '+error.message:'Password changed.'); };
   $('#signout').onclick=signOut;
+  if($('#s_testmail')) $('#s_testmail').onclick=e=>{ e.preventDefault(); const a=$('#s_acct').value.trim(); if(!a) return alert('Enter your Gmail address first.'); S.settings.mailAccount=a; openMail(a,'','Test from the hotel accounts app','If this opened in the right Gmail account, you are all set. You can close it without sending.'); };
   if($('#s_logo')) $('#s_logo').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.settings.logo=await shrinkImage(f); save(); toast('Logo saved'); render(); }catch(x){ alert(x.message); } };
   if($('#s_nologo')) $('#s_nologo').onclick=()=>{ S.settings.logo=''; ROOT.brandLogo=''; save(); render(); };
   if($('#ssave')) $('#ssave').onclick=()=>{ Object.assign(S.settings,{myCompany:$('#s_co').value.trim(),followupDays:Math.max(1,parseInt($('#s_fu').value)||14),bizAddress:$('#s_addr').value.trim(),bizEmail:$('#s_bem').value.trim(),nextInvNo:$('#s_nin').value.trim(),invTerms:Math.max(0,parseInt($('#s_terms').value)||0),taxRate:Math.max(0,parseFloat($('#s_tax').value)||0),payInstructions:$('#s_pay').value.trim()}); save(); toast('Business info saved'); };
@@ -1267,7 +1270,7 @@ function composeEmail(accountId,opts={}){
       return record('Opened in your email app and logged ✓');
     }
     let url;
-    if(via==='gmail') url=`https://mail.google.com/mail/?view=cm&fs=1&to=${E(to)}${cc?'&cc='+E(cc):''}&su=${E(sub)}&body=${E(body)}${S.settings.mailAccount?'&authuser='+E(S.settings.mailAccount):''}`;
+    if(via==='gmail') url=`${gmailBase()}?view=cm&fs=1&to=${E(to)}${cc?'&cc='+E(cc):''}&su=${E(sub)}&body=${E(body)}`;
     else url=`https://${via==='o365'?'outlook.office.com':'outlook.live.com'}/mail/0/deeplink/compose?to=${E(to)}${cc?'&cc='+E(cc):''}&subject=${E(sub)}&body=${E(body)}`;
     const w=window.open(url,'_blank');
     if(!w) return alert('Your browser blocked the pop-up. Allow pop-ups for this page and try again.');
@@ -1283,7 +1286,7 @@ function composeEmail(accountId,opts={}){
 function openMail(to,cc,sub,body){
   const E=encodeURIComponent, via=S.settings.mailVia||'gmail';
   if(via==='mailto'){ const q=[]; if(cc) q.push('cc='+E(cc)); q.push('subject='+E(sub)); q.push('body='+E(body)); window.location.href=`mailto:${E(to).replace(/%40/g,'@').replace(/%2C/gi,',')}?${q.join('&')}`; return true; }
-  const url=via==='gmail'?`https://mail.google.com/mail/?view=cm&fs=1&to=${E(to)}${cc?'&cc='+E(cc):''}&su=${E(sub)}&body=${E(body)}${S.settings.mailAccount?'&authuser='+E(S.settings.mailAccount):''}`
+  const url=via==='gmail'?`${gmailBase()}?view=cm&fs=1&to=${E(to)}${cc?'&cc='+E(cc):''}&su=${E(sub)}&body=${E(body)}`
     :`https://${via==='o365'?'outlook.office.com':'outlook.live.com'}/mail/0/deeplink/compose?to=${E(to)}${cc?'&cc='+E(cc):''}&subject=${E(sub)}&body=${E(body)}`;
   const w=window.open(url,'_blank'); if(!w){ alert('Your browser blocked the pop-up. Allow pop-ups for this page and try again.'); return false; } return true;
 }
@@ -1744,6 +1747,7 @@ function authScreen(mode='in',msg=''){
 function cleanUsername(u){ u=String(u||'').trim().toLowerCase(); return /^[a-z0-9][a-z0-9._-]{2,29}$/.test(u)?u:''; }
 async function loginEmail(v){ v=String(v||'').trim(); if(!v) return ''; if(v.includes('@')) return v;
   const {data,error}=await sb.rpc('email_for_login',{login:v}); if(error) throw new Error(/email_for_login/.test(error.message)?'Username sign-in is not set up yet. Please sign in with your email.':error.message); return data||''; }
+function gmailBase(){ const a=String(S.settings.mailAccount||'').trim(); return a?`https://mail.google.com/mail/u/${encodeURIComponent(a).replace(/%40/g,'@')}/`:'https://mail.google.com/mail/'; }
 function waitScreen(title,text){
   document.body.classList.add('auth');
   $('#app').innerHTML=`<div class="panel authbox"><h2>${title}</h2><p>${text}</p><div class="row" style="margin-top:14px"><button class="btn" id="w_again">Check again</button><button class="btn ghost" id="w_out">Sign out</button></div></div>`;
@@ -1758,6 +1762,7 @@ async function seedIfEmpty(){
 }
 async function start(user){
   $('#app').innerHTML='<div class="empty">Loading…</div>';
+  const md=(user&&user.user_metadata)||{}; if(typeof md.mailAccount==='string'){ ROOT.mailAccount=md.mailAccount; if(md.mailVia) ROOT.mailVia=md.mailVia; saveRoot(); }
   const {data:prof,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
   if(error) return waitScreen('Could not load your account',esc(error.message));
   if(!prof) return waitScreen('No access','Your login works, but there is no profile for it. Ask the admin to check the Team page.');
