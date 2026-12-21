@@ -863,7 +863,7 @@ function vSettings(){
   </div>`;
 }
 bind.settings = () => {
-  document.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{ ROOT.accent=b.dataset.accent; ROOT.accentChosen=true; saveRoot(); applyTheme(); render(); });
+  document.querySelectorAll('.swatch[data-accent]').forEach(b=>b.onclick=()=>{ ROOT.accent=b.dataset.accent; ROOT.accentChosen=true; saveRoot(); applyTheme(); render(); });
   $('#tgl').onclick=()=>{ $('#themebtn').click(); render(); };
   $('#psave').onclick=async()=>{
     const raw=$('#s_user').value.trim();
