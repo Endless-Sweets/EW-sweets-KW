@@ -804,6 +804,7 @@ function vSettings(){
    <div class="panel"><h3>Your profile</h3>
     <div class="form">
       <div><label>Your name (used in email signatures)</label><input id="s_name" value="${esc(s.myName)}"></div>
+      <div><label>Username (sign in with this or your email)</label><input id="s_user" value="${esc(ME.username||'')}" placeholder="Choose a username" autocapitalize="none" spellcheck="false"></div>
       <div><label>Your phone</label><input id="s_ph" value="${esc(s.myPhone)}"></div>
       ${admin?`<div><label>Send approved emails using</label><select id="s_via">
         <option value="gmail" ${s.mailVia==='gmail'?'selected':''}>Gmail (opens in browser)</option>
@@ -864,7 +865,16 @@ function vSettings(){
 bind.settings = () => {
   document.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{ ROOT.accent=b.dataset.accent; ROOT.accentChosen=true; saveRoot(); applyTheme(); render(); });
   $('#tgl').onclick=()=>{ $('#themebtn').click(); render(); };
-  $('#psave').onclick=()=>{ Object.assign(S.settings,{myName:$('#s_name').value.trim(),myPhone:$('#s_ph').value.trim()}); if($('#s_via')) Object.assign(S.settings,{mailVia:$('#s_via').value,mailAccount:$('#s_acct').value.trim()}); save(); toast('Profile saved'); };
+  $('#psave').onclick=async()=>{
+    const raw=$('#s_user').value.trim();
+    if(raw.toLowerCase()!==(ME.username||'')){
+      const un=raw?cleanUsername(raw):null;
+      if(raw&&!un) return alert('Usernames are 3–30 letters or numbers (dots, dashes and underscores are OK), starting with a letter or number.');
+      const {error}=await sb.from('profiles').update({username:un}).eq('id',ME.id);
+      if(error) return alert(error.code==='23505'?`The username "${un}" is taken. Please choose another.`:/username/.test(error.message)?'Usernames need a quick database update first (run supabase-usernames.sql in Supabase).':'Could not save the username: '+error.message);
+      ME.username=un; const p=person(ME.id); if(p) p.username=un; $('#s_user').value=un||'';
+    }
+    Object.assign(S.settings,{myName:$('#s_name').value.trim(),myPhone:$('#s_ph').value.trim()}); if($('#s_via')) Object.assign(S.settings,{mailVia:$('#s_via').value,mailAccount:$('#s_acct').value.trim()}); save(); toast('Profile saved'); };
   $('#pw').onclick=async()=>{ const p=prompt('New password (at least 6 characters):'); if(!p) return; if(p.length<6) return alert('Password must be at least 6 characters.'); const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not change password: '+error.message:'Password changed.'); };
   $('#signout').onclick=signOut;
   if($('#s_logo')) $('#s_logo').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.settings.logo=await shrinkImage(f); save(); toast('Logo saved'); render(); }catch(x){ alert(x.message); } };
@@ -1383,7 +1393,7 @@ function vTeam(){
     <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-resend="${esc(i.email)}">Resend invite</button> <button class="btn sm ghost" data-editinv="${esc(i.email)}">Edit</button> <button class="btn sm ghost" data-delinv="${esc(i.email)}" title="Cancel invite">✕</button></td></tr>`).join('')}</table></div>`:''}
   <div class="panel"><table><tr><th>Person</th><th>Role</th><th class="num">Commission %</th><th class="num">Hotels</th><th></th></tr>
   ${people.map(p=>{ const n=DB.accounts.filter(a=>a.rep_id===p.id).length, self=p.id===ME.id;
-    return `<tr><td><b>${esc(p.name||'(no name)')}</b>${self?' <span class="pill">you</span>':''}<div class="small muted">${esc(p.email||'')}</div></td>
+    return `<tr><td><b>${esc(p.name||'(no name)')}</b>${self?' <span class="pill">you</span>':''}<div class="small muted">${p.username?'@'+esc(p.username)+' · ':''}${esc(p.email||'')}</div></td>
     <td>${p.role==='pending'?'<span class="badge amber">Waiting for approval</span><br>':''}<select class="filter" data-role="${p.id}" ${self?'disabled':''}>${[['pending','Waiting (no access)'],['rep','Salesperson'],['admin','Admin (sees everything)'],['disabled','Disabled (no access)']].map(([k,t])=>`<option value="${k}" ${p.role===k?'selected':''}>${t}</option>`).join('')}</select></td>
     <td class="num"><input type="number" step="0.01" min="0" data-rate="${p.id}" value="${esc(p.commission_rate)}" style="width:90px;text-align:right"></td>
     <td class="num">${n}</td>
@@ -1692,8 +1702,11 @@ function authScreen(mode='in',msg=''){
     <p class="small muted">${mode==='up'?'After you create your account, the admin approves it before you can see any hotels.':'Hotel accounts, invoices and follow-ups for your team.'}</p>
     ${msg?`<div class="hint" style="padding:10px 12px;border-radius:8px;margin:10px 0">${msg}</div>`:''}
     <div class="form" style="grid-template-columns:1fr">
-      ${mode==='up'?'<div><label>Your full name</label><input id="a_name" autocomplete="name"></div>':''}
-      <div><label>Email</label><input id="a_email" type="email" autocomplete="email"></div>
+      ${mode==='up'?`<div><label>Your full name</label><input id="a_name" autocomplete="name"></div>
+      <div><label>Choose a username</label><input id="a_user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. rita">
+        <div class="small muted" style="margin-top:4px">3–30 letters or numbers (dots, dashes and underscores are OK). You can sign in with this or your email.</div></div>
+      <div><label>Email</label><input id="a_email" type="email" autocomplete="email"></div>`
+      :`<div><label>${mode==='reset'?'Username or email':'Username or email'}</label><input id="a_email" autocomplete="username" autocapitalize="none" spellcheck="false"></div>`}
       ${mode!=='reset'?`<div><label>Password${mode==='up'?' (at least 6 characters)':''}</label><input id="a_pw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}"></div>`:''}
     </div>
     <div class="row" style="margin-top:14px"><button class="btn" id="a_go">${mode==='up'?'Create account':mode==='reset'?'Email me a reset link':'Sign in'}</button><span class="spacer"></span>
@@ -1707,21 +1720,30 @@ function authScreen(mode='in',msg=''){
   const go_=async()=>{
     const btn=$('#a_go'); btn.disabled=true;
     try{
-      if(mode==='reset'){ const {error}=await sb.auth.resetPasswordForEmail(q('a_email'),{redirectTo:location.origin+location.pathname}); if(error) throw error; return authScreen('in','If that email has an account, a reset link is on its way.'); }
+      if(mode==='reset'){ const em=await loginEmail(q('a_email')); if(!em) return authScreen('in','If that account exists, a reset link is on its way to its email.'); const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}); if(error) throw error; return authScreen('in','If that email has an account, a reset link is on its way.'); }
       if(mode==='up'){
         if(!q('a_name')) throw new Error('Please enter your name.');
-        const {data,error}=await sb.auth.signUp({email:q('a_email'),password:$('#a_pw').value,options:{data:{name:q('a_name')}}}); if(error) throw error;
+        const un=cleanUsername(q('a_user'));
+        if(!un) throw new Error('Please choose a username: 3–30 letters or numbers (dots, dashes and underscores are OK), starting with a letter or number.');
+        const {data:free,error:ue}=await sb.rpc('username_available',{u:un}); if(ue&&!/username_available|function|schema cache/i.test(ue.message)) throw ue;
+        if(free===false) throw new Error(`The username "${un}" is taken. Please choose another.`);
+        if(!q('a_email').includes('@')) throw new Error('Please enter your email address.');
+        const {data,error}=await sb.auth.signUp({email:q('a_email'),password:$('#a_pw').value,options:{data:{name:q('a_name'),username:un}}}); if(error) throw error;
         if(!data.session) return authScreen('in','Account created. Check your email for a confirmation link, then sign in.');
         return start(data.session.user);
       }
-      const {data,error}=await sb.auth.signInWithPassword({email:q('a_email'),password:$('#a_pw').value}); if(error) throw error;
+      const em=await loginEmail(q('a_email')); if(!em) throw new Error('No account with that username. Check the spelling, or sign in with your email.');
+      const {data,error}=await sb.auth.signInWithPassword({email:em,password:$('#a_pw').value}); if(error) throw error;
       start(data.user);
-    }catch(e){ btn.disabled=false; const m=/invalid login/i.test(e.message)?'Wrong email or password.':/already registered/i.test(e.message)?'That email already has an account. Sign in instead.':e.message; const el=document.createElement('div'); el.className='small'; el.style.cssText='color:var(--red);margin-top:10px'; el.textContent=m; $('.authbox .err')?.remove(); el.classList.add('err'); $('#a_go').parentNode.after(el); }
+    }catch(e){ btn.disabled=false; const m=/invalid login/i.test(e.message)?'Wrong username/email or password.':/already registered/i.test(e.message)?'That email already has an account. Sign in instead.':e.message; const el=document.createElement('div'); el.className='small'; el.style.cssText='color:var(--red);margin-top:10px'; el.textContent=m; $('.authbox .err')?.remove(); el.classList.add('err'); $('#a_go').parentNode.after(el); }
   };
   $('#a_go').onclick=go_;
   $('#app').querySelectorAll('input').forEach(i=>i.onkeydown=e=>{ if(e.key==='Enter') go_(); });
   ($('#a_name')||$('#a_email')).focus();
 }
+function cleanUsername(u){ u=String(u||'').trim().toLowerCase(); return /^[a-z0-9][a-z0-9._-]{2,29}$/.test(u)?u:''; }
+async function loginEmail(v){ v=String(v||'').trim(); if(!v) return ''; if(v.includes('@')) return v;
+  const {data,error}=await sb.rpc('email_for_login',{login:v}); if(error) throw new Error(/email_for_login/.test(error.message)?'Username sign-in is not set up yet. Please sign in with your email.':error.message); return data||''; }
 function waitScreen(title,text){
   document.body.classList.add('auth');
   $('#app').innerHTML=`<div class="panel authbox"><h2>${title}</h2><p>${text}</p><div class="row" style="margin-top:14px"><button class="btn" id="w_again">Check again</button><button class="btn ghost" id="w_out">Sign out</button></div></div>`;
