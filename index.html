@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f7c8c">
 <title>Hotel Accounts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -137,16 +138,71 @@
   .badge,.pill,.navcount{border-radius:4px}
   header{gap:8px;padding:10px 16px} nav{gap:0} nav button{padding:6px 9px;font-size:14px}
   .theme-btn{font-size:13px;padding:5px 9px;margin-left:4px} .sync{font-size:12px}
+
+  /* ---- sidebar ---- */
+  header#side{position:fixed;top:0;left:0;bottom:0;width:236px;z-index:60;display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;
+    padding:max(16px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow-y:auto;border-bottom:0}
+  #side .loc-btn{flex-wrap:wrap;margin:0 0 10px;padding:8px;gap:8px;text-align:left;justify-content:flex-start;width:100%}
+  #side .brandlogo{height:36px;max-width:180px}
+  #side .brandname{font-size:17px;width:100%}
+  #side .locname{margin-left:0}
+  #side nav{display:flex;flex-direction:column;gap:2px;flex-wrap:nowrap}
+  #side nav button{text-align:left;width:100%;padding:10px 12px;font-size:15px;border-radius:5px;display:flex;align-items:center;justify-content:space-between}
+  .sidefoot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+  .sidefoot .theme-btn{margin:0;text-align:left;padding:8px 12px;font-size:14px;width:100%}
+  .sidefoot .sync{margin:0 0 2px 4px}
+  #userbtn{max-width:none}
+  .loc-menu{position:fixed;top:72px;left:12px;z-index:80}
+  main{margin-left:236px;max-width:none;padding:24px 28px}
+  main>*{max-width:1180px;margin-left:auto;margin-right:auto}
+  #mtop,#scrim{display:none}
+  body.auth header#side{display:none} body.auth main{margin-left:0}
+  body.auth #mtop{display:flex} body.auth #menubtn{display:none}
+  #mtop{position:sticky;top:0;z-index:50;align-items:center;gap:10px;background:var(--header);color:var(--brand-ink);
+    padding:max(10px,env(safe-area-inset-top)) 14px 10px max(14px,env(safe-area-inset-left))}
+  #mtitle{display:flex;align-items:center;gap:8px;font-size:16px;min-width:0;overflow:hidden;white-space:nowrap}
+  #mtitle .brandlogo{height:28px}
+  .mloc{font-size:13px;opacity:.85;padding:1px 7px;border:1px solid rgba(255,255,255,.35);border-radius:4px}
+  #menubtn{background:rgba(255,255,255,.14);border:0;color:#fff;font-size:22px;line-height:1;width:44px;height:44px;border-radius:6px;cursor:pointer;flex:none}
+  @media (max-width:900px){
+    #mtop{display:flex}
+    header#side{transform:translateX(-105%);transition:transform .22s ease;width:min(280px,84vw);box-shadow:0 0 40px rgba(0,0,0,.3)}
+    body.navopen header#side{transform:none}
+    body.navopen #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:55}
+    main{margin-left:0;padding:14px 12px max(24px,env(safe-area-inset-bottom))}
+    .panel{overflow-x:auto}
+    #side nav button{padding:13px 12px;font-size:16px}
+    input,select,textarea{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){header#side{transition:none}}
+  @media print{#mtop,#scrim,header#side{display:none!important}main{margin:0}}
+
+  @media (max-width:640px){
+    .grid.cards{grid-template-columns:1fr 1fr!important;gap:10px}
+    .grid.cards .stat .n{font-size:22px}
+    main table tr:first-child:has(th){display:none}
+    main table tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+    main table tr:last-child{border-bottom:0}
+    main table td{display:flow-root;border:0!important;padding:4px 0 4px 122px!important;text-align:right!important}
+    main table td::before{content:attr(data-l);color:var(--muted);font-size:13px;text-align:left;float:left;width:114px;margin-left:-122px;padding-top:2px;text-align:left!important}
+    main table td[data-l=""]::before{content:none} main table td[data-l=""]{padding-left:0!important}
+    main table td:first-child{font-size:16px}
+    main table td:empty{display:none}
+    main .panel{overflow-x:visible}
+    main table td table tr{padding:6px 0}
+  }
 </style>
 </head>
 <body>
-<header>
+<div id="mtop"><button id="menubtn" aria-label="Open menu">☰</button><span id="mtitle"></span></div>
+<div id="scrim"></div>
+<header id="side">
   <span id="brandbar" class="loc-btn"></span><button class="loc-btn" id="locbtn" title="Switch location"></button>
   <nav id="nav"></nav>
-  <span class="sync" id="sync"></span>
+  <div class="sidefoot"><span class="sync" id="sync"></span>
   <button class="theme-btn" id="refreshbtn" title="Get the latest changes from your team">Refresh</button>
   <button class="theme-btn" id="userbtn" title="Your account"></button>
-  <button class="theme-btn" id="themebtn" title="Switch light / dark mode"></button>
+  <button class="theme-btn" id="themebtn" title="Switch light / dark mode"></button></div>
   <div class="loc-menu" id="locmenu" hidden></div>
 </header>
 <main id="app"></main>
@@ -442,7 +498,11 @@ function logActivity(accountId,type,text,extra={}){
 /* ============ Router ============ */
 let view='dashboard', viewArg=null;
 function go(v,arg=null){ view=v; viewArg=arg; render(); window.scrollTo(0,0); }
-document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) go(b.dataset.view); });
+document.getElementById('nav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ go(b.dataset.view); document.body.classList.remove('navopen'); } });
+new MutationObserver(()=>{ for(const c of document.querySelectorAll('main td:not([data-l])')){ const t=c.closest('table'), h=t&&t.rows[0]; if(!h||!h.querySelector('th')||c.parentElement===h){ c.dataset.l=''; continue; } let i=0,p=c; while(p=p.previousElementSibling) i+=p.colSpan||1; const th=h.cells[i]; c.dataset.l=th?th.textContent.trim():''; } }).observe(document.getElementById('app'),{childList:true,subtree:true});
+document.getElementById('menubtn').onclick=()=>document.body.classList.toggle('navopen');
+document.getElementById('scrim').onclick=()=>document.body.classList.remove('navopen');
+document.getElementById('userbtn').addEventListener('click',()=>document.body.classList.remove('navopen'));
 function setupNav(){
   const pend=DB.email_requests.filter(r=>r.status==='pending').length, ret=DB.email_requests.filter(r=>r.status==='returned'&&r.rep_id===ME.id).length;
   const items=isAdmin()
@@ -1586,7 +1646,7 @@ $('#themebtn').onclick=()=>{ ROOT.theme=document.documentElement.dataset.theme==
 applyTheme();
 
 function drawHeader(){
-  $('#locbtn').innerHTML=brandHTML(true);
+  $('#locbtn').innerHTML=brandHTML(true); $('#mtitle').innerHTML=brandHTML(false)+`<span class="mloc">${esc(curLoc().name)}</span>`;
   document.title=`${companyName()} · ${curLoc().name}`; ROOT.brand=companyName(); ROOT.brandLogo=companyLogo(); saveRoot();
 }
 function locMenu(){
@@ -1625,7 +1685,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#locmenu').hidd
 
 /* ============ Sign in & start-up ============ */
 function authScreen(mode='in',msg=''){
-  ME=null; document.body.classList.add('auth'); $('#brandbar').innerHTML=brandHTML(false); document.title=companyName();
+  ME=null; document.body.classList.add('auth'); $('#brandbar').innerHTML=brandHTML(false); $('#mtitle').innerHTML=brandHTML(false); document.title=companyName();
   $('#app').innerHTML=`<div class="panel authbox">
     ${companyLogo()?`<img src="${esc(companyLogo())}" alt="" style="display:block;max-height:64px;max-width:240px;margin-bottom:16px">`:''}
     <h2>${mode==='up'?'Create your account':mode==='reset'?'Reset your password':'Sign in'}</h2>
