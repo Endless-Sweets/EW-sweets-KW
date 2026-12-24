@@ -191,6 +191,13 @@
     main .panel{overflow-x:visible}
     main table td table tr{padding:6px 0}
   }
+
+  .lbl{display:inline-block;padding:1px 8px;border-radius:4px;font-size:12px;font-weight:600;line-height:1.6;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);margin:3px 4px 0 0;white-space:nowrap}
+  :root[data-theme=dark] .lbl{color:color-mix(in srgb,var(--c) 55%,#fff)}
+  .lblpick{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+  .lblchk{display:inline-flex!important;align-items:center;gap:4px;cursor:pointer;margin:0!important}
+  .lblchk input{width:18px;height:18px;margin:0}
+  .lblchk .lbl{margin:0}
 </style>
 </head>
 <body>
@@ -600,7 +607,7 @@ function bindCommon(){
 }
 
 /* ============ Accounts list ============ */
-let acctFilter={q:'',status:'active',rep:''};
+let acctFilter={q:'',status:'active',rep:'',label:''};
 function vAccounts(){
   return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Hotel Accounts</h2><span class="spacer"></span>
     <input class="search" id="q" placeholder="Search hotels, contacts…" value="${esc(acctFilter.q)}">
@@ -608,6 +615,7 @@ function vAccounts(){
       <option value="active">Active + Prospects</option><option value="all">All</option>
       <option value="Active">Active only</option><option value="Prospect">Prospects only</option><option value="Inactive">Inactive</option>
     </select>
+    ${getLabels().length?`<select class="filter" id="lblf"><option value="">All labels</option>${getLabels().map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select>`:''}
     ${isAdmin()?`<select class="filter" id="repf"><option value="">All salespeople</option><option value="none">Unassigned</option>${reps().map(p=>`<option value="${p.id}">${esc(p.name||p.email)}</option>`).join('')}</select>`:''}
     <button class="btn ghost" id="clrfu">Clear all follow-ups</button>
     <button class="btn" id="add">+ Add Hotel</button></div>
@@ -622,11 +630,12 @@ bind.accounts = () => {
       if(!['active','all'].includes(acctFilter.status) && a.status!==acctFilter.status) return false;
       if(acctFilter.rep==='none' && a.repId) return false;
       if(acctFilter.rep && acctFilter.rep!=='none' && a.repId!==acctFilter.rep) return false;
+      if(acctFilter.label && !(a.labels||[]).includes(acctFilter.label)) return false;
       return !q || [a.name,a.contact,a.email,a.address,a.notes].join(' ').toLowerCase().includes(q);
     }).sort((a,b)=>((a.recurring?'':a.nextFollowUp)||'9999').localeCompare((b.recurring?'':b.nextFollowUp)||'9999')||a.name.localeCompare(b.name));
     $('#list').innerHTML = rows.length?`<table><tr><th>Hotel</th><th>Contact</th><th>Status</th><th>Last contact</th><th>Next follow-up</th>${isAdmin()?'<th>Salesperson</th>':''}<th class="num">Open balance</th><th></th></tr>
     ${rows.map(a=>{const ob=S.invoices.filter(i=>i.accountId===a.id&&isOpen(i)).reduce((s,i)=>s+balance(i),0);
-      return `<tr class="click" data-acct="${a.id}"><td><b>${esc(a.name)}</b></td><td>${esc(a.contact||'')}<div class="small muted">${esc(a.email||'')}</div></td>
+      return `<tr class="click" data-acct="${a.id}"><td><b>${esc(a.name)}</b>${(a.labels||[]).length?`<div>${labelChips(a)}</div>`:''}</td><td>${esc(a.contact||'')}<div class="small muted">${esc(a.email||'')}</div></td>
       <td><span class="badge ${a.status==='Active'?'green':a.status==='Prospect'?'blue':''}">${esc(a.status)}</span></td>
       <td class="small">${a.lastContact?fmtDate(a.lastContact):'—'}</td><td>${fuBadge(a)}</td>
       ${isAdmin()?`<td><select class="filter" data-assign="${a.id}" onclick="event.stopPropagation()" style="padding:4px 6px;font-size:13px"><option value="">Unassigned</option>${reps().map(p=>`<option value="${p.id}" ${a.repId===p.id?'selected':''}>${esc(p.name||p.email)}</option>`).join('')}</select></td>`:''}
@@ -638,6 +647,7 @@ bind.accounts = () => {
   };
   $('#q').oninput=e=>{acctFilter.q=e.target.value;draw();};
   $('#st').onchange=e=>{acctFilter.status=e.target.value;draw();};
+  if($('#lblf')){ $('#lblf').value=acctFilter.label; $('#lblf').onchange=e=>{acctFilter.label=e.target.value;draw();}; }
   if($('#repf')){ $('#repf').value=acctFilter.rep; $('#repf').onchange=e=>{acctFilter.rep=e.target.value;draw();}; }
   $('#add').onclick=()=>accountForm();
   $('#clrfu').onclick=()=>{ const n=S.accounts.filter(a=>a.nextFollowUp).length;
@@ -667,6 +677,7 @@ function vAccount(id){
       <h3>Details</h3>
       <div class="kv">
         ${isAdmin()?`<div>Salesperson</div><div><b>${esc(repName(a.repId))}</b> <span class="small muted">· commission ${a.commissionRate!=null&&a.commissionRate!==''?esc(a.commissionRate)+'% (this hotel)':((person(a.repId)?.commission_rate??0)+'% (rep default)')}</span></div>`:''}
+        ${(a.labels||[]).length?`<div>Labels</div><div>${labelChips(a)}</div>`:''}
         <div>Contact</div><div>${esc(a.contact||'—')}${a.title?` <span class="muted">· ${esc(a.title)}</span>`:''}</div>
         <div>Email</div><div>${a.email?`<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>`:'—'}</div>
         <div>Phone</div><div>${a.phone?`<a href="tel:${esc(a.phone)}">${esc(a.phone)}</a>`:'—'}</div>
@@ -843,6 +854,7 @@ function vSettings(){
       <button class="swatch" id="tgl">${document.documentElement.dataset.theme==='dark'?'Switch to light mode':'Switch to dark mode'}</button>
     </div>
    </div>
+   ${admin?labelsSettingsPanel():''}
    ${admin?`<div class="panel" style="grid-column:1/-1"><h3>AI prospect finder (${esc(curLoc().name)})</h3>
     <div class="form">
       <div class="full"><label>What do you sell, and who is your ideal hotel customer?</label>
@@ -883,6 +895,7 @@ bind.settings = () => {
     if($('#s_via')) sb.auth.updateUser({data:{mailVia:S.settings.mailVia,mailAccount:S.settings.mailAccount}}).catch(()=>{}); };
   $('#pw').onclick=async()=>{ const p=prompt('New password (at least 6 characters):'); if(!p) return; if(p.length<6) return alert('Password must be at least 6 characters.'); const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not change password: '+error.message:'Password changed.'); };
   $('#signout').onclick=signOut;
+  if(isAdmin()) bindLabelsSettings();
   autoSave([['#psave',['s_name','s_user','s_ph','s_via','s_acct']],['#ssave',['s_co','s_bem','s_addr','s_nin','s_terms','s_tax','s_fu','s_pay']],['#aisave',['s_pitch','s_key','s_auto','s_carea','s_cnt','s_news']]]);
   if($('#s_testmail')) $('#s_testmail').onclick=e=>{ e.preventDefault(); const a=$('#s_acct').value.trim(); if(!a) return alert('Enter your Gmail address first.'); S.settings.mailAccount=a; openMail(a,'','Test from the hotel accounts app','If this opened in the right Gmail account, you are all set. You can close it without sending.'); };
   if($('#s_logo')) $('#s_logo').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.settings.logo=await shrinkImage(f); save(); toast('Logo saved'); render(); }catch(x){ alert(x.message); } };
@@ -953,14 +966,16 @@ function accountForm(id){
     <div><label>Status</label><select id="f_status">${['Active','Prospect','Inactive'].map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
     <div><label>Next follow-up (optional)</label><input id="f_fu" type="date" value="${esc(a.nextFollowUp||'')}"></div>
     <div class="full"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" id="f_rec" style="width:auto" ${a.recurring?'checked':''}> Recurring account: no follow-up reminders</label></div>
+    ${labelPicker(a)}
     ${isAdmin()?`<div><label>Salesperson</label><select id="f_rep"><option value="">Unassigned</option>${reps().map(p=>`<option value="${p.id}" ${a.repId===p.id?'selected':''}>${esc(p.name||p.email)}</option>`).join('')}</select></div>
     <div><label>Commission % for this hotel (blank = salesperson's default)</label><input id="f_comm" type="number" step="0.01" min="0" value="${esc(a.commissionRate??'')}"></div>`:''}
     <div class="full"><label>Notes</label><textarea id="f_notes">${esc(a.notes)}</textarea></div></div>`,
   `<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn" id="ok">Save</button>`);
+  bindLabelPicker();
   dlg.querySelector('#ok').onclick=()=>{
     if(!v('f_name')) return alert('Hotel name is required.');
     if(isAdmin()){ a.repId=v('f_rep')||null; a.commissionRate=v('f_comm')===''?null:Number(v('f_comm')); }
-    const d={name:v('f_name'),contact:v('f_contact'),title:v('f_title'),email:v('f_email'),phone:v('f_phone'),contact2:v('f_contact2'),email2:v('f_email2'),address:v('f_address'),nextInvNo:v('f_invno'),status:v('f_status'),nextFollowUp:dlg.querySelector('#f_rec').checked?'':v('f_fu'),recurring:dlg.querySelector('#f_rec').checked,notes:v('f_notes')};
+    const d={name:v('f_name'),contact:v('f_contact'),title:v('f_title'),email:v('f_email'),phone:v('f_phone'),contact2:v('f_contact2'),email2:v('f_email2'),address:v('f_address'),nextInvNo:v('f_invno'),status:v('f_status'),nextFollowUp:dlg.querySelector('#f_rec').checked?'':v('f_fu'),recurring:dlg.querySelector('#f_rec').checked,notes:v('f_notes'),labels:dlg.querySelector('#f_labels')?pickedLabels():(a.labels||[])};
     let tid=id; if(id) Object.assign(a,d); else { tid=uid(); S.accounts.push(Object.assign({id:tid,created:todayStr(),repId:isAdmin()?a.repId:ME.id,commissionRate:isAdmin()?a.commissionRate:null},d)); }
     save(); dlg.close(); toast('Saved'); go('account',tid);
   };
@@ -1398,6 +1413,60 @@ document.getElementById('app').addEventListener('click',e=>{
   const g=e.target.closest('[data-gonews]'); if(g){ e.preventDefault(); go('account',g.dataset.gonews); }
 });
 
+
+/* ============ Custom hotel labels ============ */
+const LABEL_COLORS=[['#0f7c8c','Teal'],['#2e6fb7','Blue'],['#1e8449','Green'],['#b9770e','Amber'],['#c0392b','Red'],['#c2185b','Pink'],['#7d3c98','Purple'],['#6b6b6b','Grey']];
+function getLabels(){ const l=curLoc(); const own=l.settings&&l.settings.labels; if(Array.isArray(own)) return own; const any=DB.locations.find(x=>x.settings&&Array.isArray(x.settings.labels)); return any?any.settings.labels:[]; }
+async function saveLabels(list){
+  for(const loc of DB.locations){ const settings={...(loc.settings||{}),labels:list};
+    const {error}=await sb.from('locations').update({settings}).eq('id',loc.id); if(error){ alert('Could not save labels: '+error.message); return false; } loc.settings=settings; }
+  S.settings.labels=list; return true;
+}
+const labelChip=l=>`<span class="lbl" style="--c:${esc(l.color||'#6b6b6b')}">${esc(l.name)}</span>`;
+function labelChips(a){ const all=getLabels(); return (a.labels||[]).map(id=>all.find(l=>l.id===id)).filter(Boolean).map(labelChip).join(''); }
+function labelPicker(a){
+  const all=getLabels(), mine=new Set(a.labels||[]);
+  if(!all.length&&!isAdmin()) return '';
+  return `<div class="full"><label>Labels</label><div class="lblpick" id="f_labels">
+    ${all.map(l=>`<label class="lblchk"><input type="checkbox" value="${esc(l.id)}" ${mine.has(l.id)?'checked':''}>${labelChip(l)}</label>`).join('')}
+    ${!all.length?'<span class="small muted">No labels yet.</span>':''}
+    ${isAdmin()?`<span class="row" style="gap:6px"><input id="f_newlbl" placeholder="New label, e.g. VIP" style="width:170px;padding:5px 8px"><button type="button" class="btn sm ghost" id="f_addlbl">+ Add</button></span>`:''}
+  </div></div>`;
+}
+function bindLabelPicker(){
+  const btn=dlg.querySelector('#f_addlbl'); if(!btn) return;
+  const add=async()=>{ const inp=dlg.querySelector('#f_newlbl'), name=inp.value.trim(); if(!name) return;
+    const all=getLabels(); let l=all.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    if(!l){ l={id:uid(),name,color:LABEL_COLORS[all.length%LABEL_COLORS.length][0]}; if(!await saveLabels(all.concat([l]))) return; }
+    const box=dlg.querySelector('#f_labels'), ex=box.querySelector(`input[value="${l.id}"]`);
+    if(ex) ex.checked=true; else { const w=document.createElement('label'); w.className='lblchk'; w.innerHTML=`<input type="checkbox" value="${esc(l.id)}" checked>${labelChip(l)}`; box.insertBefore(w,btn.parentElement); }
+    box.querySelector('.small.muted')?.remove(); inp.value=''; inp.focus(); };
+  btn.onclick=add; dlg.querySelector('#f_newlbl').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } };
+}
+const pickedLabels=()=>[...dlg.querySelectorAll('#f_labels input[type=checkbox]:checked')].map(x=>x.value);
+function labelsSettingsPanel(){
+  const all=getLabels(), count=id=>DB.accounts.filter(r=>(r.data.labels||[]).includes(id)).length;
+  return `<div class="panel" style="grid-column:1/-1"><h3>Hotel labels</h3>
+    <p class="small muted" style="margin-top:0">Create labels like "VIP", "Seasonal", "Needs samples" or "Corporate group", then tick them on any hotel (in its Add / Edit form). They're shared across all locations. Filter by label on the Accounts page.</p>
+    ${all.length?`<table><tr><th>Label</th><th>Color</th><th class="num">Hotels</th><th></th></tr>${all.map(l=>`<tr>
+      <td><input data-lblname="${esc(l.id)}" value="${esc(l.name)}" style="max-width:240px"></td>
+      <td><select data-lblcolor="${esc(l.id)}" style="max-width:140px">${LABEL_COLORS.map(([c,n])=>`<option value="${c}" ${l.color===c?'selected':''}>${n}</option>`).join('')}</select> ${labelChip(l)}</td>
+      <td class="num">${count(l.id)}</td><td class="num"><button class="btn sm ghost" data-lbldel="${esc(l.id)}" title="Delete label">✕</button></td></tr>`).join('')}</table>`:'<div class="empty">No labels yet.</div>'}
+    <div class="row" style="margin-top:10px"><input id="s_newlbl" placeholder="New label name" style="max-width:240px"><button class="btn sm" id="s_addlbl">+ Add label</button></div></div>`;
+}
+function bindLabelsSettings(){
+  const upd=async(id,patch)=>{ const all=getLabels().map(l=>l.id===id?{...l,...patch}:l); if(await saveLabels(all)){ toast('✓ Saved'); render(); } };
+  document.querySelectorAll('[data-lblname]').forEach(i=>i.onchange=()=>{ const n=i.value.trim(); if(!n) return render(); upd(i.dataset.lblname,{name:n}); });
+  document.querySelectorAll('[data-lblcolor]').forEach(s=>s.onchange=()=>upd(s.dataset.lblcolor,{color:s.value}));
+  document.querySelectorAll('[data-lbldel]').forEach(b=>b.onclick=async()=>{ const l=getLabels().find(x=>x.id===b.dataset.lbldel);
+    if(!confirm(`Delete the label "${l.name}"? It will disappear from every hotel that has it.`)) return;
+    if(await saveLabels(getLabels().filter(x=>x.id!==l.id))){ toast('Label deleted'); render(); } });
+  const add=async()=>{ const n=$('#s_newlbl').value.trim(); if(!n) return; const all=getLabels();
+    if(all.some(x=>x.name.toLowerCase()===n.toLowerCase())) return alert('That label already exists.');
+    if(await saveLabels(all.concat([{id:uid(),name:n,color:LABEL_COLORS[all.length%LABEL_COLORS.length][0]}]))){ toast('✓ Label added'); render(); setTimeout(()=>$('#s_newlbl')?.focus(),0); } };
+  if($('#s_addlbl')){ $('#s_addlbl').onclick=add; $('#s_newlbl').onkeydown=e=>{ if(e.key==='Enter') add(); }; }
+}
+
 /* ============ Email requests (reps draft → admin approves) ============ */
 const locOfAccount=id=>{ const a=DB.accounts.find(x=>x.id===id); return a?DB.locations.find(l=>l.id===a.location_id):null; };
 const acctName=id=>{ const a=DB.accounts.find(x=>x.id===id); return a?(a.data.name||'Hotel'):'(hotel removed)'; };
@@ -1791,7 +1860,7 @@ async function switchLoc(id){
   if(aiBusy) return toast('Please wait for the prospect search to finish first');
   await flush(); if(dirty) return toast('Not switched: your last change has not saved yet');
   ROOT.current=id; buildS();
-  acctFilter={q:'',status:'active',rep:''}; invFilter={q:'',status:'open'}; leadFilter='new'; aiMsg='';
+  acctFilter={q:'',status:'active',rep:'',label:''}; invFilter={q:'',status:'open'}; leadFilter='new'; aiMsg='';
   go('dashboard'); toast(`Switched to ${curLoc().name}`);
 }
 $('#locbtn').onclick=e=>{ e.stopPropagation(); const m=$('#locmenu'); if(m.hidden) locMenu(); else m.hidden=true; };
