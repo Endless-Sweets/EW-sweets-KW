@@ -338,7 +338,7 @@ Thank you for your business!
 const SB_URL='https://vszptzswucidooibmraj.supabase.co';
 const SB_KEY='sb_publishable_m20nH3IY1Ts4330XLe05zw_zJ2UNIop';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-const LOC_KEYS=['logo','myCompany','bizAddress','bizEmail','payInstructions','invTerms','nextInvNo','taxRate','followupDays','aiPitch','aiAuto','aiCount','aiArea','aiCustomArea','aiLastRun'];
+const LOC_KEYS=['newsAuto','logo','myCompany','bizAddress','bizEmail','payInstructions','invTerms','nextInvNo','taxRate','followupDays','aiPitch','aiAuto','aiCount','aiArea','aiCustomArea','aiLastRun'];
 const PREF_KEY='hotelAccounts.cloud.prefs';
 let ROOT={theme:'system',accent:'teal',accentChosen:true,current:null,mailVia:'gmail',mailAccount:'',lastBackup:null};
 try{ Object.assign(ROOT,JSON.parse(localStorage.getItem(PREF_KEY)||'{}')); }catch(e){}
@@ -538,6 +538,7 @@ function vDashboard(){
   return `
   ${!S.accounts.length?`<div class="panel hint" style="margin-bottom:14px">${isAdmin()?`Welcome! Add your first hotel under <b>Accounts</b>, or bring in everything from the offline app under <b>Settings → Import from the offline app</b>. Invite salespeople from the <b>Team</b> tab.`:`Welcome, ${esc((ME.name||'').split(' ')[0]||'there')}! You don't have any hotels in ${esc(curLoc().name)} yet. Your admin can assign hotels to you, or add your own with <b>+ Add Hotel</b>. Use the location name at the top-left to switch locations.`}</div>`:''}
   ${emailPanel()}
+  ${newsDashPanel()}
   ${backupWarn?`<div class="panel hint" style="margin-bottom:14px;background:var(--amber-soft);color:var(--amber)">Your data is saved online. For extra safety, <a href="#" onclick="go('settings');return false">download a backup</a> about once a month.</div>`:''}
   <div class="grid cards" style="margin-bottom:14px">
     <div class="panel stat amber"><div class="n">${due.length}</div><div class="l">Follow-ups due now</div></div>
@@ -712,6 +713,7 @@ function vAccount(id){
       :`<div class="empty">${(a.menu||[]).length?'No recurring order. Set one up to invoice it in one click each time.':'Add menu items first, then set up a recurring order.'}</div>`}
     </div>
   </div>
+  ${newsPanel(a)}
   <div class="panel" style="margin-top:14px">
     <h3>Activity history</h3>
     ${acts.length?`<ul class="timeline">${acts.map(x=>`<li><div class="row"><span>${icon[x.type]||'•'}</span><b>${esc(x.subject||x.type[0].toUpperCase()+x.type.slice(1))}</b><span class="spacer"></span><span class="small muted">${fmtDate(x.date)}</span>
@@ -850,6 +852,8 @@ function vSettings(){
         <option value="daily" ${s.aiAuto==='daily'?'selected':''}>Once a day</option><option value="weekly" ${s.aiAuto==='weekly'?'selected':''}>Once a week</option><option value="off" ${s.aiAuto==='off'?'selected':''}>Off (only when I click)</option></select></div>
       <div><label>Custom search area (optional)</label><input id="s_carea" value="${esc(s.aiCustomArea||'')}"></div>
       <div><label>Prospects per search</label><input id="s_cnt" type="number" min="3" max="25" value="${esc(s.aiCount)}"></div>
+      <div><label>Check each hotel for news ("What's new")</label><select id="s_news"><option value="monthly" ${(s.newsAuto||'monthly')==='monthly'?'selected':''}>Once a month (automatic)</option><option value="off" ${s.newsAuto==='off'?'selected':''}>Off (only when I click Check now)</option></select>
+        <div class="small muted" style="margin-top:4px">Checks up to 5 hotels each time you open the app, until all active hotels are checked that month. Roughly $0.10–$0.50 per hotel.</div></div>
     </div>
     <p class="small muted">The key is stored in your database where only admins can read it. Salespeople never see it. Each search costs roughly $0.25–$1 on your Anthropic account.</p>
     <button class="btn" id="aisave">Save AI settings</button>
@@ -879,12 +883,12 @@ bind.settings = () => {
     if($('#s_via')) sb.auth.updateUser({data:{mailVia:S.settings.mailVia,mailAccount:S.settings.mailAccount}}).catch(()=>{}); };
   $('#pw').onclick=async()=>{ const p=prompt('New password (at least 6 characters):'); if(!p) return; if(p.length<6) return alert('Password must be at least 6 characters.'); const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not change password: '+error.message:'Password changed.'); };
   $('#signout').onclick=signOut;
-  autoSave([['#psave',['s_name','s_user','s_ph','s_via','s_acct']],['#ssave',['s_co','s_bem','s_addr','s_nin','s_terms','s_tax','s_fu','s_pay']],['#aisave',['s_pitch','s_key','s_auto','s_carea','s_cnt']]]);
+  autoSave([['#psave',['s_name','s_user','s_ph','s_via','s_acct']],['#ssave',['s_co','s_bem','s_addr','s_nin','s_terms','s_tax','s_fu','s_pay']],['#aisave',['s_pitch','s_key','s_auto','s_carea','s_cnt','s_news']]]);
   if($('#s_testmail')) $('#s_testmail').onclick=e=>{ e.preventDefault(); const a=$('#s_acct').value.trim(); if(!a) return alert('Enter your Gmail address first.'); S.settings.mailAccount=a; openMail(a,'','Test from the hotel accounts app','If this opened in the right Gmail account, you are all set. You can close it without sending.'); };
   if($('#s_logo')) $('#s_logo').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.settings.logo=await shrinkImage(f); save(); toast('Logo saved'); render(); }catch(x){ alert(x.message); } };
   if($('#s_nologo')) $('#s_nologo').onclick=()=>{ S.settings.logo=''; ROOT.brandLogo=''; save(); render(); };
   if($('#ssave')) $('#ssave').onclick=()=>{ Object.assign(S.settings,{myCompany:$('#s_co').value.trim(),followupDays:Math.max(1,parseInt($('#s_fu').value)||14),bizAddress:$('#s_addr').value.trim(),bizEmail:$('#s_bem').value.trim(),nextInvNo:$('#s_nin').value.trim(),invTerms:Math.max(0,parseInt($('#s_terms').value)||0),taxRate:Math.max(0,parseFloat($('#s_tax').value)||0),payInstructions:$('#s_pay').value.trim()}); save(); toast('✓ Saved'); };
-  if($('#aisave')) $('#aisave').onclick=()=>{ Object.assign(S.settings,{aiPitch:$('#s_pitch').value.trim(),aiKey:$('#s_key').value.trim(),aiAuto:$('#s_auto').value,aiCount:Math.min(25,Math.max(3,parseInt($('#s_cnt').value)||10)),aiCustomArea:($('#s_carea')?.value||'').trim()}); save(); toast('✓ Saved'); };
+  if($('#aisave')) $('#aisave').onclick=()=>{ Object.assign(S.settings,{aiPitch:$('#s_pitch').value.trim(),aiKey:$('#s_key').value.trim(),aiAuto:$('#s_auto').value,aiCount:Math.min(25,Math.max(3,parseInt($('#s_cnt').value)||10)),aiCustomArea:($('#s_carea')?.value||'').trim(),newsAuto:($('#s_news')?.value||'monthly')}); save(); toast('✓ Saved'); };
   if($('#bk')) $('#bk').onclick=async()=>{ await flush();
     const all={backupVersion:2,exportedFrom:'cloud',locations:DB.locations.map(l=>{ const ids=new Set(DB.accounts.filter(a=>a.location_id===l.id).map(a=>a.id));
       return {name:l.name,data:{settings:{...l.settings},templates:DB.templates.map(t=>({...t.data,id:t.id})),
@@ -1300,6 +1304,99 @@ function brandHTML(withLoc){ const logo=companyLogo();
 function shrinkImage(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onerror=rej; r.onload=()=>{ const img=new Image(); img.onerror=()=>rej(new Error('That file is not an image.')); img.onload=()=>{
   const k=Math.min(1,320/img.width,120/img.height), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
   c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/png')); }; img.src=r.result; }; r.readAsDataURL(file); }); }
+
+
+/* ============ Hotel news ============ */
+let newsBusy=new Set(), newsRunning=false;
+const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
+async function claudeSearch(prompt,maxUses){
+  const key=S.settings.aiKey; if(!key) throw new Error('Add your Claude API key in Settings first.');
+  const messages=[{role:'user',content:prompt}]; let data;
+  for(let turn=0;turn<5;turn++){
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01',
+        'anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-opus-5-5',max_tokens:8000,output_config:{effort:'low'},fallbacks:'default',
+        tools:[{type:'web_search_20260318',name:'web_search',max_uses:maxUses||5,user_location:{type:'approximate',city:'Key West',region:'Florida',country:'US',timezone:'America/New_York'}}],messages})});
+    data=await res.json();
+    if(!res.ok) throw new Error(data?.error?.message||('HTTP '+res.status));
+    if(data.stop_reason==='pause_turn'){ messages.push({role:'assistant',content:data.content}); continue; }
+    break;
+  }
+  if(data.stop_reason==='refusal') throw new Error('The AI declined this request.');
+  return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+}
+async function checkHotelNews(id,quiet){
+  const row=DB.accounts.find(r=>r.id===id); if(!row||newsBusy.has(id)) return;
+  const a=row.data, loc=DB.locations.find(l=>l.id===row.location_id)||{};
+  newsBusy.add(id); if(view==='account'&&viewArg===id) render();
+  const since=new Date(Date.now()-100*864e5).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const prompt=`You are a sales research assistant. Use web search to find RECENT public news and updates (roughly since ${since}; today is ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}) about this specific hotel:
+Name: ${a.name}
+Address: ${a.address||loc.name||''}
+${a.website?'Website: '+a.website:''}
+
+Look for: renovations or expansions, new openings or rebrands, new general manager or management changes, events, awards, new restaurants/bars/amenities, ownership changes, job postings for purchasing/operations, and public social media or LinkedIn posts by the hotel.
+Rules: only report things you actually found in search results about THIS hotel (not a different hotel with a similar name). Never invent anything. If you find nothing recent, say so.
+${S.settings.aiPitch?'I sell: '+S.settings.aiPitch+'\n':''}
+Reply with ONLY a JSON object (no other text) with exactly these keys:
+"summary": 1-3 plain sentences on what's new (or "" if nothing recent was found),
+"items": array of up to 5 objects {"title","date","url","detail"} (date like "Dec 2026"; detail is one sentence),
+"talkingPoint": one friendly sentence I could open a sales call with, based on the news (or "").`;
+  let news;
+  try{
+    const text=await claudeSearch(prompt,5);
+    const m=text.match(/\{[\s\S]*\}/); if(!m) throw new Error('The AI did not return a result. Try again.');
+    const j=JSON.parse(m[0]);
+    news={checked:todayStr(),summary:String(j.summary||'').trim(),talkingPoint:String(j.talkingPoint||'').trim(),
+      items:(Array.isArray(j.items)?j.items:[]).slice(0,5).map(x=>({title:String(x.title||'').trim(),date:String(x.date||'').trim(),url:safeUrl(x.url),detail:String(x.detail||'').trim()})).filter(x=>x.title)};
+  }catch(e){
+    news={...(a.news||{}),errorOn:todayStr(),error:e.message==='Failed to fetch'?'Could not reach the AI service.':e.message};
+  }
+  try{
+    await flush();
+    const data={...row.data,news};
+    const {error}=await sb.from('accounts').update({data}).eq('id',id); if(error) throw error;
+    row.data=data;
+    const sa=acct(id); if(sa){ sa.news=news; const r=rowsNow().accounts.find(x=>x.id===id); if(r) SNAP['accounts:'+id]=JSON.stringify(r); }
+  }catch(e){ if(!quiet) toast('Could not save the news: '+e.message); }
+  newsBusy.delete(id);
+  if(!quiet) toast(news.error?'News check failed: '+news.error:(news.summary?'Found news for '+a.name:'No recent news found for '+a.name));
+  if((view==='account'&&viewArg===id)||view==='dashboard') render();
+}
+function newsDue(r){ const n=r.data.news; return r.data.status!=='Inactive'&&(!n||!n.checked||daysBetween(n.checked,todayStr())>=30); }
+async function maybeAutoNews(){
+  if(!isAdmin()||!S.settings.aiKey||(S.settings.newsAuto||'monthly')==='off'||newsRunning||!navigator.onLine) return;
+  const due=DB.accounts.filter(newsDue).sort((x,y)=>String((x.data.news||{}).checked||'').localeCompare(String((y.data.news||{}).checked||''))).slice(0,5);
+  if(!due.length) return;
+  newsRunning=true;
+  for(const r of due){ if(!ME) break; await checkHotelNews(r.id,true); }
+  newsRunning=false;
+}
+function newsPanel(a){
+  const n=a.news, busy=newsBusy.has(a.id), admin=isAdmin();
+  const head=`<div class="row" style="margin-bottom:8px"><h3 style="margin:0">What's new at this hotel</h3><span class="spacer"></span>
+    ${n&&n.checked?`<span class="small muted">Checked ${fmtDate(n.checked)}</span>`:(n&&n.errorOn?`<span class="small muted">Tried ${fmtDate(n.errorOn)}</span>`:'')}
+    ${admin?`<button class="btn sm ghost" data-newscheck="${a.id}" ${busy||!S.settings.aiKey?'disabled':''}>${busy?'Searching…':'Check now'}</button>`:''}</div>`;
+  let body;
+  if(busy&&!(n&&n.summary)) body='<div class="empty">Searching the web for recent news… this takes about a minute.</div>';
+  else if(!n) body=`<div class="empty">${admin?(S.settings.aiKey?`Not checked yet. ${(S.settings.newsAuto||'monthly')==='off'?'Click <b>Check now</b>.':'It will be checked automatically within a few days, or click <b>Check now</b>.'}`:'Add your Claude API key in <b>Settings → AI</b> to check hotels for news.'):'Not checked yet.'}</div>`;
+  else body=`${n.error?`<div class="small" style="color:var(--red);margin-bottom:6px">Last check had a problem: ${esc(n.error)}</div>`:''}
+    ${n.summary?`<p style="margin:0 0 8px">${esc(n.summary)}</p>`:(!n.error?'<div class="muted">No recent news found.</div>':'')}
+    ${n.talkingPoint?`<div class="hint" style="margin:8px 0"><b>Talking point:</b> ${esc(n.talkingPoint)}</div>`:''}
+    ${(n.items||[]).length?`<ul style="margin:6px 0 0;padding-left:18px">${n.items.map(x=>`<li style="margin-bottom:6px">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}${x.date?` <span class="small muted">· ${esc(x.date)}</span>`:''}${x.detail?`<div class="small muted">${esc(x.detail)}</div>`:''}</li>`).join('')}</ul>`:''}`;
+  return `<div class="panel" style="margin-top:14px">${head}${body}<div class="small muted" style="margin-top:8px">Found by AI from public web sources. Double-check before mentioning it to the hotel.</div></div>`;
+}
+function newsDashPanel(){
+  const recent=DB.accounts.filter(r=>r.location_id===curLoc().id&&r.data.news&&r.data.news.summary&&daysBetween(r.data.news.checked,todayStr())<=31&&(isAdmin()||r.rep_id===ME.id))
+    .sort((x,y)=>String(y.data.news.checked).localeCompare(String(x.data.news.checked))).slice(0,6);
+  if(!recent.length) return '';
+  return `<div class="panel" style="margin-bottom:14px"><h3>Hotel news this month</h3>
+    ${recent.map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><a href="#" data-gonews="${r.id}"><b>${esc(r.data.name)}</b></a> <span class="small muted">· ${fmtDate(r.data.news.checked)}</span><div class="small">${esc(r.data.news.summary)}</div></div>`).join('')}</div>`;
+}
+document.getElementById('app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-newscheck]'); if(b){ e.preventDefault(); checkHotelNews(b.dataset.newscheck,false); return; }
+  const g=e.target.closest('[data-gonews]'); if(g){ e.preventDefault(); go('account',g.dataset.gonews); }
+});
 
 /* ============ Email requests (reps draft → admin approves) ============ */
 const locOfAccount=id=>{ const a=DB.accounts.find(x=>x.id===id); return a?DB.locations.find(l=>l.id===a.location_id):null; };
@@ -1791,6 +1888,7 @@ async function start(user){
   document.body.classList.remove('auth');
   buildS(); setSync(''); go('dashboard');
   setTimeout(maybeAutoProspect,1500);
+  setTimeout(maybeAutoNews,20000);
 }
 sb.auth.onAuthStateChange((event)=>{
   if(event==='PASSWORD_RECOVERY'){ setTimeout(async()=>{ const p=prompt('Choose a new password (at least 6 characters):'); if(p&&p.length>=6){ const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not set password: '+error.message:'Password updated ✓'); } },300); }
