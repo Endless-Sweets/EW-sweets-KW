@@ -2,26 +2,10 @@
 // Needs the secret GOOGLE_CLIENT_SECRET (Supabase → Edge Functions → Secrets).
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-// Newer projects use "secret keys"; older ones a service_role key. Try both and keep the one that works.
-function keyCandidates(): string[] {
-  const out: string[] = [];
-  try { const m = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); for (const v of [m.default, ...Object.values(m)]) if (typeof v === "string" && v) out.push(v); } catch { /* none */ }
-  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); if (k) out.push(k);
-  return [...new Set(out)];
-}
-const CANDIDATES = keyCandidates();
-let SRK = CANDIDATES[0] ?? "";
-let keyChecked = false;
-async function pickKey() {
-  if (keyChecked) return;
-  for (const k of CANDIDATES) {
-    const h: Record<string, string> = { apikey: k };
-    if (k.startsWith("eyJ")) h.Authorization = "Bearer " + k;
-    const r = await fetch(`${SB_URL}/rest/v1/gmail_connection?select=id&limit=1`, { headers: h });
-    if (r.status !== 401 && r.status !== 403) { SRK = k; keyChecked = true; return; }
-  }
-  keyChecked = true;
-}
+// Talks to the database directly with the connection Supabase gives every function (no API keys needed).
+import postgres from "npm:postgres@3.4.5";
+const DB_URL = Deno.env.get("SUPABASE_DB_URL") ?? "";
+const sql = DB_URL ? postgres(DB_URL, { prepare: false, max: 1 }) : null;
 const CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "781630680853-qp36fmo0liiq3qgu5emucetvpisrpjk2.apps.googleusercontent.com";
 const CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
 const TOKEN_URL = Deno.env.get("GOOGLE_TOKEN_URL") ?? "https://oauth2.googleapis.com/token";
@@ -35,12 +19,6 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (o: unknown) => new Response(JSON.stringify(o), { headers: { ...cors, "Content-Type": "application/json" } });
-const svcHeaders = (): Record<string, string> => {
-  const h: Record<string, string> = { apikey: SRK, "Content-Type": "application/json" };
-  if (SRK.startsWith("eyJ")) h.Authorization = "Bearer " + SRK;
-  return h;
-};
-
 // Checks the signed-in person is an admin, using their own login (the same way the app reads their profile).
 async function adminCheck(req: Request): Promise<string> {
   const auth = req.headers.get("Authorization") ?? "";
@@ -60,25 +38,22 @@ async function adminCheck(req: Request): Promise<string> {
   return role === "admin" ? "" : `this login's role is "${role ?? "none"}"`;
 }
 async function getConn(): Promise<{ email: string; refresh_token: string } | null> {
-  const r = await fetch(`${SB_URL}/rest/v1/gmail_connection?id=eq.1&select=email,refresh_token`, { headers: svcHeaders() });
-  if (!r.ok) {
-    const t = await r.text();
-    if (r.status === 404) throw new Error("Database table gmail_connection is missing. Run the SQL update first.");
-    throw new Error(`The server can't read the gmail_connection table (${r.status}). In the SQL Editor run: grant select, insert, update, delete on public.gmail_connection to service_role;  Details: ${t.slice(0, 150)}`);
+  try {
+    const rows = await sql!`select email, refresh_token from public.gmail_connection where id = 1`;
+    return (rows[0] as { email: string; refresh_token: string }) ?? null;
+  } catch (e) {
+    const m = (e as Error).message ?? String(e);
+    if (/does not exist/.test(m)) throw new Error("Database table gmail_connection is missing. Run the SQL update first.");
+    throw new Error("Database error: " + m);
   }
-  const rows = await r.json();
-  return rows[0] ?? null;
 }
 async function saveConn(email: string, refresh_token: string, scope: string) {
-  const r = await fetch(`${SB_URL}/rest/v1/gmail_connection?on_conflict=id`, {
-    method: "POST",
-    headers: { ...svcHeaders(), Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ id: 1, email, refresh_token, scope, updated_at: new Date().toISOString() }),
-  });
-  if (!r.ok) throw new Error("Could not save the connection: " + (await r.text()));
+  await sql!`insert into public.gmail_connection (id, email, refresh_token, scope, updated_at)
+    values (1, ${email}, ${refresh_token}, ${scope}, now())
+    on conflict (id) do update set email = excluded.email, refresh_token = excluded.refresh_token, scope = excluded.scope, updated_at = now()`;
 }
 async function deleteConn() {
-  await fetch(`${SB_URL}/rest/v1/gmail_connection?id=eq.1`, { method: "DELETE", headers: svcHeaders() });
+  await sql!`delete from public.gmail_connection where id = 1`;
 }
 async function tokenCall(params: Record<string, string>) {
   const r = await fetch(TOKEN_URL, {
@@ -105,10 +80,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (!CLIENT_SECRET) return reply({ ok: false, error: "setup", message: "GOOGLE_CLIENT_SECRET is not set in Supabase Edge Function secrets." });
-    if (!CANDIDATES.length) return reply({ ok: false, error: "setup", message: "The function cannot find the Supabase secret key." });
+    if (!sql) return reply({ ok: false, error: "setup", message: "The function cannot find SUPABASE_DB_URL." });
     const why = await adminCheck(req);
     if (why) return reply({ ok: false, error: "forbidden", message: "Only the admin can use the connected Gmail (" + why + ")." });
-    await pickKey();
     const body = await req.json().catch(() => ({}));
     const action = body.action;
 
