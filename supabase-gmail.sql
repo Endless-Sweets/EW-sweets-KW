@@ -9,3 +9,5 @@ create table if not exists public.gmail_connection (
 );
 alter table public.gmail_connection enable row level security;
 revoke all on public.gmail_connection from anon, authenticated;
+grant select, insert, update, delete on public.gmail_connection to service_role;
+notify pgrst, 'reload schema';

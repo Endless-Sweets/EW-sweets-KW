@@ -61,7 +61,11 @@ async function adminCheck(req: Request): Promise<string> {
 }
 async function getConn(): Promise<{ email: string; refresh_token: string } | null> {
   const r = await fetch(`${SB_URL}/rest/v1/gmail_connection?id=eq.1&select=email,refresh_token`, { headers: svcHeaders() });
-  if (!r.ok) throw new Error("Database table gmail_connection is missing. Run the SQL update first.");
+  if (!r.ok) {
+    const t = await r.text();
+    if (r.status === 404) throw new Error("Database table gmail_connection is missing. Run the SQL update first.");
+    throw new Error(`The server can't read the gmail_connection table (${r.status}). In the SQL Editor run: grant select, insert, update, delete on public.gmail_connection to service_role;  Details: ${t.slice(0, 150)}`);
+  }
   const rows = await r.json();
   return rows[0] ?? null;
 }
