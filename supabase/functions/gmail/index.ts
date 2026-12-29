@@ -1,5 +1,6 @@
 // Supabase Edge Function "gmail": keeps the business Gmail connected and sends email for admins.
 // Needs the secret GOOGLE_CLIENT_SECRET (Supabase → Edge Functions → Secrets).
+const VERSION = "v4";
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 // Talks to the database directly with the connection Supabase gives every function (no API keys needed).
@@ -43,8 +44,7 @@ async function getConn(): Promise<{ email: string; refresh_token: string } | nul
     return (rows[0] as { email: string; refresh_token: string }) ?? null;
   } catch (e) {
     const m = (e as Error).message ?? String(e);
-    if (/does not exist/.test(m)) throw new Error("Database table gmail_connection is missing. Run the SQL update first.");
-    throw new Error("Database error: " + m);
+    throw new Error("Database error [" + VERSION + "]: " + m);
   }
 }
 async function saveConn(email: string, refresh_token: string, scope: string) {
@@ -79,11 +79,12 @@ async function accessToken(rt: string): Promise<string> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
+    const body = await req.json().catch(() => ({}));
+    if (body.action === "version") return reply({ ok: true, version: VERSION });
     if (!CLIENT_SECRET) return reply({ ok: false, error: "setup", message: "GOOGLE_CLIENT_SECRET is not set in Supabase Edge Function secrets." });
     if (!sql) return reply({ ok: false, error: "setup", message: "The function cannot find SUPABASE_DB_URL." });
     const why = await adminCheck(req);
     if (why) return reply({ ok: false, error: "forbidden", message: "Only the admin can use the connected Gmail (" + why + ")." });
-    const body = await req.json().catch(() => ({}));
     const action = body.action;
 
     if (action === "status") {
