@@ -346,7 +346,7 @@ Thank you for your business!
 const SIGN=`{{my_name}}
 {{my_company}}
 {{my_phone}}`;
-const FRIENDLY_TPL={
+const FRIENDLY_V1={
  'Send new invoice':{subject:'Thank you, {{hotel}}! Invoice {{invoice_no}} from {{my_company}}',
   body:`Hi {{contact}},
 
@@ -400,13 +400,57 @@ If anything looks off, or there's anything you need from us, just reply and I'll
 Warm regards,
 ${SIGN}`}
 };
-const OLD_TPL={}; [NEW_INVOICE_TEMPLATE].concat(DEFAULT_TEMPLATES).forEach(t=>{ if(FRIENDLY_TPL[t.name]){ OLD_TPL[t.name]={subject:t.subject,body:t.body}; Object.assign(t,FRIENDLY_TPL[t.name]); } });
+const FRIENDLY_TPL={
+ 'Send new invoice':{subject:'Invoice {{invoice_no}} from {{my_company}}',
+  body:`Hi {{contact}},
+
+Thank you for choosing {{my_company}}! Your invoice {{invoice_no}} for {{amount_due}} is attached, due {{due_date}}.
+
+{{payment_instructions}}
+
+Please let me know if you have any questions.
+
+Thank you,
+${SIGN}`},
+ 'Invoice reminder (friendly)':{subject:'Reminder: invoice {{invoice_no}} from {{my_company}}',
+  body:`Hi {{contact}},
+
+Thank you for choosing {{my_company}}! Just a friendly reminder that invoice {{invoice_no}} for {{amount_due}} was due on {{due_date}}. A copy is attached.
+
+If it's already been paid, thank you, and please disregard.
+
+Thank you,
+${SIGN}`},
+ 'Invoice past due (firm)':{subject:'Past due: invoice {{invoice_no}} ({{days_overdue}} days)',
+  body:`Hi {{contact}},
+
+Thank you for choosing {{my_company}}. Invoice {{invoice_no}} for {{amount_due}} is now {{days_overdue}} days past due (it was due {{due_date}}). A copy is attached.
+
+Could you let me know when we can expect payment? I'm happy to help with anything you need.
+
+Thank you,
+${SIGN}`},
+ 'Open balance statement':{subject:'Open invoices for {{hotel}}',
+  body:`Hi {{contact}},
+
+Thank you for choosing {{my_company}}! Here's a summary of your open invoices (copies attached):
+
+{{open_invoice_list}}
+
+Total open: {{total_open}}
+
+Please let me know if you have any questions.
+
+Thank you,
+${SIGN}`}
+};
+const OLD_TPL={}; [NEW_INVOICE_TEMPLATE].concat(DEFAULT_TEMPLATES).forEach(t=>{ if(FRIENDLY_TPL[t.name]){ OLD_TPL[t.name]=[{subject:t.subject,body:t.body},FRIENDLY_V1[t.name]]; Object.assign(t,FRIENDLY_TPL[t.name]); } });
 const normT=s=>String(s||'').replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').trim();
 async function upgradeTemplates(){
   if(!isAdmin()) return;
-  for(const row of DB.templates){ const d=row.data||{}, old=OLD_TPL[d.name], f=FRIENDLY_TPL[d.name];
-    if(!old||!f||normT(d.body)!==normT(old.body)) continue;
-    const data={...d,subject:normT(d.subject)===normT(old.subject)?f.subject:d.subject,body:f.body};
+  for(const row of DB.templates){ const d=row.data||{}, f=FRIENDLY_TPL[d.name], olds=OLD_TPL[d.name]||[];
+    const old=olds.find(o=>normT(d.body)===normT(o.body)); if(!old||!f) continue;
+    const data={...d,subject:olds.some(o=>normT(d.subject)===normT(o.subject))?f.subject:d.subject,body:f.body};
     const {error}=await sb.from('templates').update({data}).eq('id',row.id); if(!error) row.data=data; }
 }
 
