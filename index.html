@@ -345,7 +345,7 @@ Thank you for your business!
 const SB_URL='https://vszptzswucidooibmraj.supabase.co';
 const SB_KEY='sb_publishable_m20nH3IY1Ts4330XLe05zw_zJ2UNIop';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-const LOC_KEYS=['newsAuto','logo','myCompany','bizAddress','bizEmail','payInstructions','invTerms','nextInvNo','taxRate','followupDays','aiPitch','aiAuto','aiCount','aiArea','aiCustomArea','aiLastRun'];
+const LOC_KEYS=['senderName','newsAuto','logo','myCompany','bizAddress','bizEmail','payInstructions','invTerms','nextInvNo','taxRate','followupDays','aiPitch','aiAuto','aiCount','aiArea','aiCustomArea','aiLastRun'];
 const PREF_KEY='hotelAccounts.cloud.prefs';
 let ROOT={theme:'system',accent:'teal',accentChosen:true,current:null,mailVia:'gmail',mailAccount:'',lastBackup:null};
 try{ Object.assign(ROOT,JSON.parse(localStorage.getItem(PREF_KEY)||'{}')); }catch(e){}
@@ -1557,7 +1557,7 @@ async function gmailSend(tokenP,{to,cc,subject,body,invoiceIds=[]}){
   const logo=companyLogo(), inline=[];
   if(/^data:image\/(png|jpe?g|gif);base64,/.test(logo)) inline.push({cid:'logo',name:'logo.'+(logo.match(/image\/(\w+)/)[1]),type:logo.slice(5,logo.indexOf(';')),b64:logo.split(',')[1]});
   const html=emailHTML(body,invs).replace(inline.length?/$^/:/<img src="cid:logo"[^>]*>/, inline.length?'':`<div style="font-size:20px;font-weight:700;color:${accentColor()}">${esc(companyName())}</div>`);
-  const raw=buildMime({to,cc,subject,text:body,html,inline,attachments,fromName:S.settings.myCompany||companyName(),fromAddr:GEMAIL||S.settings.mailAccount||''});
+  const raw=buildMime({to,cc,subject,text:body,html,inline,attachments,fromName:senderName(),fromAddr:GEMAIL||S.settings.mailAccount||''});
   const send=t=>fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw:utf8b64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})});
   let r=await send(tok);
   if(r.status===401){ gDisconnect(); throw new Error('Your Google connection expired. Click Send again to reconnect.'); }
@@ -1579,9 +1579,11 @@ function gmailSetupHelp(){
     <p class="small muted">The first time, Google shows "Google hasn't verified this app". Click <b>Continue</b>. That's normal for a private business app.</p>`,
     `<button class="btn" onclick="dlg.close()">Got it</button>`);
 }
+const senderName=()=>String(S.settings.senderName||'').trim()||S.settings.myCompany||companyName();
 function gmailSettingsBlock(){
   const cid=gClientId();
   return `<div class="full" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px"><label>One-click sending (connect Gmail so "Send" sends right away)</label>
+    <div style="margin-bottom:8px"><label style="font-size:13px">Sender name (what customers see the email is from)</label><input id="s_sender" value="${esc(S.settings.senderName||'')}" placeholder="${esc(S.settings.myCompany||companyName())}" style="max-width:320px"></div>
     <input id="s_gcid" value="${esc(cid)}" placeholder="Google Client ID: paste it here" spellcheck="false" autocomplete="off">
     <div class="row" style="margin-top:8px;gap:8px;align-items:center">
       ${cid?(gConnected()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected${GEMAIL?' as '+esc(GEMAIL):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gswitch">Use a different account</button><button class="btn sm ghost" id="s_gdis">Disconnect</button>`
@@ -1600,6 +1602,7 @@ function bindGmailSettings(){
   $('#s_gcid').onchange=async()=>{ const v2=$('#s_gcid').value.trim();
     if(v2&&!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(v2)) return alert("That doesn't look like a Client ID. It should end in .apps.googleusercontent.com (don't use the Client secret).");
     gDisconnect(); tokenClient=null; if(await saveShared('gClientId',v2)){ toast('✓ Saved'); render(); } };
+  $('#s_sender').onchange=()=>{ S.settings.senderName=$('#s_sender').value.trim(); save(); toast('✓ Saved: emails will be from "'+senderName()+'"'); };
   $('#s_ghelp').onclick=e=>{ e.preventDefault(); gmailSetupHelp(); };
   const conn=force=>getGmailToken(force).then(()=>{ toast('✓ Gmail connected'); render(); }).catch(e=>alert(e.message));
   if($('#s_gconn')) $('#s_gconn').onclick=()=>conn(false);
