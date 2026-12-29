@@ -343,6 +343,29 @@ Thank you for your business!
 
 
 /* ============ Friendlier invoice templates ============ */
+/* Seasonal greeting, picked from today's date */
+function seasonGreeting(d){
+  d=d?new Date(d+'T12:00:00'):new Date(); const y=d.getFullYear(), m=d.getMonth()+1, day=d.getDate();
+  const md=m*100+day, at=(mm,dd)=>new Date(y,mm-1,dd,12), near=(t,before,after)=>{ const diff=(d-t)/864e5; return diff>=-before&&diff<=after; };
+  const nth=(mm,wd,n)=>{ const f=new Date(y,mm-1,1,12); return new Date(y,mm-1,1+((wd-f.getDay()+7)%7)+7*(n-1),12); };
+  const lastMon=mm=>{ const l=new Date(y,mm,0,12); return new Date(y,mm-1,l.getDate()-((l.getDay()+6)%7),12); };
+  const easter=(()=>{ const a=y%19,b=Math.floor(y/100),c=y%100,dd=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*mm+114)/31),da=((h+l-7*mm+114)%31)+1; return new Date(y,mo-1,da,12); })();
+  if(md>=1226||md<=107) return 'Happy New Year to you and your team!';
+  if(md>=1201) return 'Happy holidays to you and your team!';
+  if(near(nth(11,4,4),4,3)) return 'Happy Thanksgiving to you and your team!';
+  if(md>=207&&md<=214) return "Happy Valentine's Day!";
+  if(md>=314&&md<=317) return "Happy St. Patrick's Day!";
+  if(near(easter,6,1)) return 'Happy Easter to you and your team!';
+  if(near(lastMon(5),4,0)) return 'Wishing you and your team a great Memorial Day weekend!';
+  if(md>=701&&md<=705) return 'Happy Fourth of July to you and your team!';
+  if(near(nth(9,1,1),4,0)) return 'Wishing you and your team a great Labor Day weekend!';
+  if(md>=1025&&md<=1031) return 'Happy Halloween!';
+  if(m<=3) return 'Hope your season is off to a great start!';
+  if(m<=5) return 'Hope you and your team are having a wonderful spring!';
+  if(m<=8) return 'Hope you and your team are having a great summer!';
+  return 'Hope you and your team are having a great fall!';
+}
+
 const SIGN=`{{my_name}}
 {{my_company}}
 {{my_phone}}`;
@@ -400,7 +423,7 @@ If anything looks off, or there's anything you need from us, just reply and I'll
 Warm regards,
 ${SIGN}`}
 };
-const FRIENDLY_TPL={
+const FRIENDLY_V2={
  'Send new invoice':{subject:'Invoice {{invoice_no}} from {{my_company}}',
   body:`Hi {{contact}},
 
@@ -444,7 +467,51 @@ Please let me know if you have any questions.
 Thank you,
 ${SIGN}`}
 };
-const OLD_TPL={}; [NEW_INVOICE_TEMPLATE].concat(DEFAULT_TEMPLATES).forEach(t=>{ if(FRIENDLY_TPL[t.name]){ OLD_TPL[t.name]=[{subject:t.subject,body:t.body},FRIENDLY_V1[t.name]]; Object.assign(t,FRIENDLY_TPL[t.name]); } });
+const FRIENDLY_TPL={
+ 'Send new invoice':{subject:'Invoice {{invoice_no}} from {{my_company}}',
+  body:`Hi {{contact}},
+
+{{season_greeting}} Thank you for choosing {{my_company}}! Your invoice {{invoice_no}} for {{amount_due}} is attached, due {{due_date}}.
+
+{{payment_instructions}}
+
+Please let me know if you have any questions.
+
+Thank you,
+${SIGN}`},
+ 'Invoice reminder (friendly)':{subject:'Reminder: invoice {{invoice_no}} from {{my_company}}',
+  body:`Hi {{contact}},
+
+{{season_greeting}} Thank you for choosing {{my_company}}! Just a friendly reminder that invoice {{invoice_no}} for {{amount_due}} was due on {{due_date}}. A copy is attached.
+
+If it's already been paid, thank you, and please disregard.
+
+Thank you,
+${SIGN}`},
+ 'Invoice past due (firm)':{subject:'Past due: invoice {{invoice_no}} ({{days_overdue}} days)',
+  body:`Hi {{contact}},
+
+{{season_greeting}} Thank you for choosing {{my_company}}. Invoice {{invoice_no}} for {{amount_due}} is now {{days_overdue}} days past due (it was due {{due_date}}). A copy is attached.
+
+Could you let me know when we can expect payment? I'm happy to help with anything you need.
+
+Thank you,
+${SIGN}`},
+ 'Open balance statement':{subject:'Open invoices for {{hotel}}',
+  body:`Hi {{contact}},
+
+{{season_greeting}} Thank you for choosing {{my_company}}! Here's a summary of your open invoices (copies attached):
+
+{{open_invoice_list}}
+
+Total open: {{total_open}}
+
+Please let me know if you have any questions.
+
+Thank you,
+${SIGN}`}
+};
+const OLD_TPL={}; [NEW_INVOICE_TEMPLATE].concat(DEFAULT_TEMPLATES).forEach(t=>{ if(FRIENDLY_TPL[t.name]){ OLD_TPL[t.name]=[{subject:t.subject,body:t.body},FRIENDLY_V1[t.name],FRIENDLY_V2[t.name]]; Object.assign(t,FRIENDLY_TPL[t.name]); } });
 const normT=s=>String(s||'').replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').trim();
 async function upgradeTemplates(){
   if(!isAdmin()) return;
@@ -911,7 +978,7 @@ bind.invoices = () => {
 /* ============ Templates ============ */
 function vTemplates(){
   return `<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Email Templates</h2><span class="spacer"></span><button class="btn" id="add">+ New Template</button></div>
-  <div class="panel hint" style="margin-bottom:14px">Placeholders you can use: <code>{{contact}}</code> <code>{{hotel}}</code> <code>{{my_name}}</code> <code>{{my_company}}</code> <code>{{my_phone}}</code> <code>{{today}}</code>
+  <div class="panel hint" style="margin-bottom:14px">Placeholders you can use: <code>{{contact}}</code> <code>{{hotel}}</code> <code>{{my_name}}</code> <code>{{my_company}}</code> <code>{{my_phone}}</code> <code>{{today}}</code> <code>{{season_greeting}}</code> (e.g. "Happy New Year to you and your team!", changes with the date)
    · Invoice templates: <code>{{invoice_no}}</code> <code>{{amount}}</code> <code>{{amount_due}}</code> <code>{{due_date}}</code> <code>{{days_overdue}}</code> <code>{{description}}</code>
    · Statements: <code>{{open_invoice_list}}</code> <code>{{total_open}}</code></div>
   <div class="panel">${S.templates.length?`<table><tr><th>Name</th><th>Type</th><th>Subject</th><th></th></tr>
@@ -1339,7 +1406,7 @@ function fill(str,a,inv){
     open_invoice_list:open.map(i=>`  • #${i.number} – due ${fmtDate(i.dueDate)} – ${money(balance(i))}`).join('\n')||'  (none)',
     total_open:money(open.reduce((x,i)=>x+balance(i),0)),
     line_items:inv&&inv.items&&inv.items.length?inv.items.map(it=>`  • ${it.desc}${Number(it.qty)!==1?` (${it.qty} × ${money(it.rate)})`:''}: ${money(it.qty*it.rate)}`).join('\n'):'',
-    payment_instructions:s.payInstructions||''
+    payment_instructions:s.payInstructions||'', season_greeting:seasonGreeting()
   };
   return str.replace(/\{\{\s*(\w+)\s*\}\}/g,(m,k)=>k in map?map[k]:m).replace(/\n{3,}/g,'\n\n');
 }
