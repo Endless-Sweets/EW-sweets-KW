@@ -1326,7 +1326,7 @@ function companyLogo(){ const l=curLoc(); return (l.settings&&l.settings.logo)||
 function brandHTML(withLoc){ const logo=companyLogo();
   return `${logo?`<img src="${esc(logo)}" alt="" class="brandlogo">`:''}<span class="brandname">${esc(companyName())}</span>${withLoc?`<span class="locname">${esc(curLoc().name)} <span class="caret">▾</span></span>`:''}`; }
 function shrinkImage(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onerror=rej; r.onload=()=>{ const img=new Image(); img.onerror=()=>rej(new Error('That file is not an image.')); img.onload=()=>{
-  const k=Math.min(1,320/img.width,120/img.height), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
+  const k=Math.min(1,720/img.width,240/img.height), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
   c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/png')); }; img.src=r.result; }; r.readAsDataURL(file); }); }
 
 
