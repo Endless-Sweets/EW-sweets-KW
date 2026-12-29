@@ -2,12 +2,26 @@
 // Needs the secret GOOGLE_CLIENT_SECRET (Supabase → Edge Functions → Secrets).
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-function serviceKey(): string {
-  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (k) return k;
-  try { const m = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); return m.default ?? Object.values(m)[0] ?? ""; } catch { return ""; }
+// Newer projects use "secret keys"; older ones a service_role key. Try both and keep the one that works.
+function keyCandidates(): string[] {
+  const out: string[] = [];
+  try { const m = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); for (const v of [m.default, ...Object.values(m)]) if (typeof v === "string" && v) out.push(v); } catch { /* none */ }
+  const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); if (k) out.push(k);
+  return [...new Set(out)];
 }
-const SRK = serviceKey();
+const CANDIDATES = keyCandidates();
+let SRK = CANDIDATES[0] ?? "";
+let keyChecked = false;
+async function pickKey() {
+  if (keyChecked) return;
+  for (const k of CANDIDATES) {
+    const h: Record<string, string> = { apikey: k };
+    if (k.startsWith("eyJ")) h.Authorization = "Bearer " + k;
+    const r = await fetch(`${SB_URL}/rest/v1/gmail_connection?select=id&limit=1`, { headers: h });
+    if (r.status !== 401 && r.status !== 403) { SRK = k; keyChecked = true; return; }
+  }
+  keyChecked = true;
+}
 const CLIENT_ID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "781630680853-qp36fmo0liiq3qgu5emucetvpisrpjk2.apps.googleusercontent.com";
 const CLIENT_SECRET = Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "";
 const TOKEN_URL = Deno.env.get("GOOGLE_TOKEN_URL") ?? "https://oauth2.googleapis.com/token";
@@ -27,17 +41,23 @@ const svcHeaders = (): Record<string, string> => {
   return h;
 };
 
-async function isAdmin(req: Request): Promise<boolean> {
+// Checks the signed-in person is an admin, using their own login (the same way the app reads their profile).
+async function adminCheck(req: Request): Promise<string> {
   const auth = req.headers.get("Authorization") ?? "";
-  if (!auth.startsWith("Bearer ")) return false;
-  const u = await fetch(`${SB_URL}/auth/v1/user`, { headers: { Authorization: auth, apikey: ANON || (req.headers.get("apikey") ?? "") } });
-  if (!u.ok) return false;
-  const user = await u.json();
-  if (!user?.id) return false;
-  const p = await fetch(`${SB_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`, { headers: svcHeaders() });
-  if (!p.ok) return false;
+  if (!auth.startsWith("Bearer ")) return "not signed in";
+  const keys = [req.headers.get("apikey") ?? "", ANON].filter(Boolean);
+  let user: { id?: string } | null = null, lastStatus = 0, usedKey = "";
+  for (const k of keys) {
+    const u = await fetch(`${SB_URL}/auth/v1/user`, { headers: { Authorization: auth, apikey: k } });
+    lastStatus = u.status;
+    if (u.ok) { user = await u.json(); usedKey = k; break; }
+  }
+  if (!user?.id) return `login check failed (${lastStatus})`;
+  const p = await fetch(`${SB_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role`, { headers: { Authorization: auth, apikey: usedKey } });
+  if (!p.ok) return `profile check failed (${p.status})`;
   const rows = await p.json();
-  return rows?.[0]?.role === "admin";
+  const role = rows?.[0]?.role;
+  return role === "admin" ? "" : `this login's role is "${role ?? "none"}"`;
 }
 async function getConn(): Promise<{ email: string; refresh_token: string } | null> {
   const r = await fetch(`${SB_URL}/rest/v1/gmail_connection?id=eq.1&select=email,refresh_token`, { headers: svcHeaders() });
@@ -81,8 +101,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (!CLIENT_SECRET) return reply({ ok: false, error: "setup", message: "GOOGLE_CLIENT_SECRET is not set in Supabase Edge Function secrets." });
-    if (!SRK) return reply({ ok: false, error: "setup", message: "The function cannot find the Supabase service key." });
-    if (!(await isAdmin(req))) return reply({ ok: false, error: "forbidden", message: "Only the admin can use the connected Gmail." });
+    if (!CANDIDATES.length) return reply({ ok: false, error: "setup", message: "The function cannot find the Supabase secret key." });
+    const why = await adminCheck(req);
+    if (why) return reply({ ok: false, error: "forbidden", message: "Only the admin can use the connected Gmail (" + why + ")." });
+    await pickKey();
     const body = await req.json().catch(() => ({}));
     const action = body.action;
 
