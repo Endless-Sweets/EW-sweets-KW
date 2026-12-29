@@ -1635,8 +1635,33 @@ function loadGIS(){
       error_callback:e=>finishToken(new Error(e&&e.type==='popup_closed'?'The Google window was closed before you finished.':e&&e.type==='popup_failed_to_open'?'Your browser blocked the Google pop-up. Allow pop-ups for this page and try again.':'Google sign-in failed'+(e&&e.message?': '+e.message:'.')))});
   }).catch(e=>{ gisP=null; throw e; });
 }
+/* Permanent connection through the Supabase "gmail" Edge Function */
+let SRV=null; // null = not checked, false = not set up, {connected,email} or {setup:msg}
+async function checkServerMail(){
+  if(!isAdmin()){ SRV=false; return SRV; }
+  try{ const {data,error}=await sb.functions.invoke('gmail',{body:{action:'status'}});
+    if(error||!data) SRV=false; else if(data.ok) SRV={connected:!!data.connected,email:data.email||''}; else if(data.error==='setup') SRV={setup:data.message}; else SRV=false;
+  }catch(e){ SRV=false; }
+  return SRV;
+}
+const srvOn=()=>!!(SRV&&SRV.connected);
+function connectPermanent(onDone){
+  if(!window.google||!google.accounts||!tokenCid){ loadGIS().catch(()=>{}); return alert('Still connecting to Google. Wait a second and click again.'); }
+  const o={client_id:gClientId(),scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',ux_mode:'popup',
+    callback:async r=>{
+      if(r.error) return alert('Google: '+(r.error_description||r.error));
+      if(r.scope&&!String(r.scope).includes('gmail.send')) return alert(SCOPE_MSG);
+      const {data,error}=await sb.functions.invoke('gmail',{body:{action:'connect',code:r.code}});
+      if(error||!data||!data.ok) return alert((data&&data.message)||'Could not connect: '+(error&&error.message||'unknown error'));
+      SRV={connected:true,email:data.email||''}; gDisconnect(); toast('✓ Gmail connected on all devices'); onDone&&onDone();
+    },
+    error_callback:e=>{ if(e&&e.type!=='popup_closed') alert(e&&e.type==='popup_failed_to_open'?'Your browser blocked the Google pop-up. Allow pop-ups for this page and try again.':'Google sign-in failed.'); }};
+  if(S.settings.mailAccount) o.login_hint=S.settings.mailAccount;
+  google.accounts.oauth2.initCodeClient(o).requestCode();
+}
 // Must be called straight from a click (before any await) so Google's pop-up is allowed.
 function getGmailToken(force){
+  if(!force&&srvOn()) return Promise.resolve('server');
   if(!force&&gConnected()) return Promise.resolve(GTOKEN);
   if(!tokenClient||tokenCid!==gClientId()){ loadGIS().catch(()=>{}); return Promise.reject(new Error('Still connecting to Google. Wait a second and click again.')); }
   return new Promise((res,rej)=>{ tokenWaiters.push({res,rej});
@@ -1729,16 +1754,21 @@ const invFileName=i=>`Invoice ${i.number}${acct(i.accountId)?' - '+acct(i.accoun
 async function downloadInvoicePDF(id){ const i=S.invoices.find(x=>x.id===id); const b64=await invoicePDF(id); const a=document.createElement('a'); a.href='data:application/pdf;base64,'+b64; a.download=mimeName(invFileName(i)); document.body.appendChild(a); a.click(); a.remove(); }
 // tokenP: from getGmailToken(), started inside the click.
 async function gmailSend(tokenP,{to,cc,subject,body,invoiceIds=[]}){
-  let tok=await tokenP;
+  let tok=await tokenP; const viaSrv=tok==='server', who=viaSrv?SRV.email:GEMAIL;
   const acctWanted=String(S.settings.mailAccount||'').trim().toLowerCase();
-  if(GEMAIL&&acctWanted&&GEMAIL.toLowerCase()!==acctWanted&&!confirm(`Google is connected as ${GEMAIL}, but Settings says send from ${S.settings.mailAccount}.\n\nOK = send from ${GEMAIL} anyway\nCancel = stop, so you can reconnect with the right account in Settings`)) throw new Error('cancelled');
+  if(who&&acctWanted&&who.toLowerCase()!==acctWanted&&!confirm(`Google is connected as ${who}, but Settings says send from ${S.settings.mailAccount}.\n\nOK = send from ${who} anyway\nCancel = stop, so you can reconnect with the right account in Settings`)) throw new Error('cancelled');
   const invs=invoiceIds.map(id=>S.invoices.find(x=>x.id===id)).filter(Boolean);
   const attachments=[]; for(const i of invs) attachments.push({type:'application/pdf',name:invFileName(i),b64:await invoicePDF(i.id)});
   const logo=companyLogo(), inline=[];
   if(/^data:image\/(png|jpe?g|gif);base64,/.test(logo)) inline.push({cid:'logo',name:'logo.'+(logo.match(/image\/(\w+)/)[1]),type:logo.slice(5,logo.indexOf(';')),b64:logo.split(',')[1]});
   const html=emailHTML(body,invs).replace(inline.length?/$^/:/<img src="cid:logo"[^>]*>/, inline.length?'':`<div style="font-size:20px;font-weight:700;color:${accentColor()}">${esc(companyName())}</div>`);
-  const raw=buildMime({to,cc,subject,text:body,html,inline,attachments,fromName:senderName(),fromAddr:GEMAIL||S.settings.mailAccount||''});
-  const send=t=>fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw:utf8b64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})});
+  const raw=buildMime({to,cc,subject,text:body,html,inline,attachments,fromName:senderName(),fromAddr:who||S.settings.mailAccount||''});
+  const rawB64=utf8b64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  if(viaSrv){ const {data,error}=await sb.functions.invoke('gmail',{body:{action:'send',raw:rawB64}});
+    if(error||!data) throw new Error('Could not reach the email server: '+(error&&error.message||'no answer'));
+    if(!data.ok){ if(data.error==='notconnected') SRV={connected:false,email:''}; throw new Error(data.message||'Sending failed.'); }
+    return true; }
+  const send=t=>fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw:rawB64})});
   let r=await send(tok);
   if(r.status===401){ gDisconnect(); throw new Error('Your Google connection expired. Click Send again to reconnect.'); }
   if(r.status===403){ let m=''; try{ m=(await r.clone().json()).error.message||''; }catch(e){}
@@ -1766,9 +1796,13 @@ function gmailSettingsBlock(){
     <div style="margin-bottom:8px"><label style="font-size:13px">Sender name (what customers see the email is from)</label><input id="s_sender" value="${esc(S.settings.senderName||'')}" placeholder="${esc(S.settings.myCompany||companyName())}" style="max-width:320px"></div>
     <input id="s_gcid" value="${esc(cid)}" placeholder="Google Client ID: paste it here" spellcheck="false" autocomplete="off">
     <div class="row" style="margin-top:8px;gap:8px;align-items:center">
-      ${cid?(gConnected()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected${GEMAIL?' as '+esc(GEMAIL):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gswitch">Use a different account</button><button class="btn sm ghost" id="s_gdis">Disconnect</button>`
+      ${cid&&srvOn()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected on all devices${SRV.email?' as '+esc(SRV.email):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gperm">Use a different account</button><button class="btn sm ghost" id="s_sdis">Disconnect</button>`
+       :cid&&SRV&&!SRV.setup?`<button class="btn sm" id="s_gperm">Connect Gmail</button><span class="small muted">Connect once and it stays connected on every device.</span>`
+       :cid?(gConnected()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected${GEMAIL?' as '+esc(GEMAIL):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gswitch">Use a different account</button><button class="btn sm ghost" id="s_gdis">Disconnect</button>`
         :`<button class="btn sm" id="s_gconn">Connect Gmail</button><span class="small muted">Not connected right now. You'll also be asked automatically when you press Send.</span>`):''}
       <a href="#" id="s_ghelp" class="small">How to get a Client ID</a></div>
+    ${SRV&&SRV.setup?`<div class="small" style="color:var(--amber);margin-top:6px">Permanent connection isn't finished: ${esc(SRV.setup)}</div>`:''}
+    ${SRV===null&&cid?'<div class="small muted" style="margin-top:6px">Checking connection…</div>':''}
     <div class="small muted" style="margin-top:6px">${cid?'Emails go out from your Gmail with your logo, and invoices are attached as PDFs automatically. They show in your Gmail Sent folder.':'Without this, Send opens Gmail and you click Send there.'}</div></div>`;
 }
 async function saveShared(key,val){
@@ -1787,8 +1821,11 @@ function bindGmailSettings(){
   const conn=force=>getGmailToken(force).then(()=>{ toast('✓ Gmail connected'); render(); }).catch(e=>alert(e.message));
   if($('#s_gconn')) $('#s_gconn').onclick=()=>conn(false);
   if($('#s_gswitch')) $('#s_gswitch').onclick=()=>conn(true);
+  if(SRV===null) checkServerMail().then(()=>{ if(view==='settings') render(); });
+  if($('#s_gperm')) $('#s_gperm').onclick=()=>connectPermanent(()=>{ if(view==='settings') render(); });
+  if($('#s_sdis')) $('#s_sdis').onclick=async()=>{ if(!confirm('Disconnect Gmail? Send will open Gmail again until you reconnect.')) return; await sb.functions.invoke('gmail',{body:{action:'disconnect'}}); SRV={connected:false,email:''}; toast('Disconnected'); render(); };
   if($('#s_gdis')) $('#s_gdis').onclick=()=>{ gDisconnect(); toast('Disconnected'); render(); };
-  if($('#s_gtest')) $('#s_gtest').onclick=()=>{ const me=GEMAIL||S.settings.mailAccount; const b=$('#s_gtest'); b.disabled=true; b.textContent='Sending…';
+  if($('#s_gtest')) $('#s_gtest').onclick=()=>{ const me=(srvOn()&&SRV.email)||GEMAIL||S.settings.mailAccount; const b=$('#s_gtest'); b.disabled=true; b.textContent='Sending…';
     gmailSend(getGmailToken(),{to:me,subject:'Test from your hotel accounts app',body:'This is a test email sent with one click from your hotel accounts app.\n\nIf you can see your logo above, everything is set up.'})
       .then(()=>{ toast('✓ Test email sent to '+me); b.disabled=false; b.textContent='Send me a test email'; }).catch(e=>sendErr(e,b,'Send me a test email')); };
 }
@@ -2341,7 +2378,7 @@ async function start(user){
   document.body.classList.remove('auth');
   buildS(); setSync(''); go('dashboard');
   setTimeout(maybeAutoProspect,1500);
-  setTimeout(maybeAutoNews,20000); setTimeout(()=>{ if(directOn()){ loadGIS().catch(()=>{}); loadPDFLib().catch(()=>{}); } },1500);
+  setTimeout(maybeAutoNews,20000); setTimeout(()=>{ if(directOn()){ loadGIS().catch(()=>{}); loadPDFLib().catch(()=>{}); checkServerMail(); } },1500);
 }
 sb.auth.onAuthStateChange((event)=>{
   if(event==='PASSWORD_RECOVERY'){ setTimeout(async()=>{ const p=prompt('Choose a new password (at least 6 characters):'); if(p&&p.length>=6){ const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not set password: '+error.message:'Password updated ✓'); } },300); }
