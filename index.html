@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f7c8c">
 <title>Hotel Accounts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f1f1f1; --panel:#fff; --ink:#151515; --muted:#6b6b6b; --line:#e0e0e0;
@@ -198,16 +198,221 @@
   .lblchk{display:inline-flex!important;align-items:center;gap:4px;cursor:pointer;margin:0!important}
   .lblchk input{width:18px;height:18px;margin:0}
   .lblchk .lbl{margin:0}
+
+  /* ================= v2 design system ================= */
+  :root, :root[data-accent]{
+    --bg:#f7f7f8; --panel:#ffffff; --panel2:#fafafb; --ink:#17181b; --ink2:#3c3e44; --muted:#6b6e76; --faint:#9a9ca3;
+    --line:#e7e7ea; --line2:#dcdce0; --hover:#f3f3f5; --chip:#f0f0f2; --field:#fff; --field-line:#dcdce0;
+    --brand:#0d8a7f; --brand-ink:#fff; --brand-soft:#e5f4f2; --link:#0b7a70; --hint-ink:var(--ink2);
+    --red:#d1343a; --red-soft:#fdeceb; --amber:#b25e09; --amber-soft:#fdf1e2; --green:#1d7f46; --green-soft:#e7f5ec;
+    --header:var(--panel); --danger-line:#f1c6c4; --radius:8px; --shadow-pop:0 8px 28px rgba(16,17,20,.12),0 0 0 1px rgba(16,17,20,.04);
+    color-scheme:light;
+  }
+  :root[data-theme="dark"], :root[data-theme="dark"][data-accent]{
+    --bg:#0c0d0f; --panel:#131417; --panel2:#17181c; --ink:#e9e9ec; --ink2:#c4c5ca; --muted:#8c8e95; --faint:#62646b;
+    --line:#232429; --line2:#2e2f35; --hover:#1b1c20; --chip:#1f2024; --field:#0f1012; --field-line:#2e2f35;
+    --brand:#14a394; --brand-ink:#fff; --brand-soft:#11302d; --link:#39c2b3; --hint-ink:var(--ink2);
+    --red:#f2555a; --red-soft:#3a1517; --amber:#f0a43c; --amber-soft:#33240f; --green:#4cc38a; --green-soft:#12291c;
+    --header:var(--panel); --danger-line:#4a2224; --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.04);
+    color-scheme:dark;
+  }
+  :root[data-accent="red"]{--brand:#c8102e;--link:#b30f29;--brand-soft:#fbe4e7}
+  :root[data-theme="dark"][data-accent="red"]{--brand:#d93a48;--link:#ff7b86;--brand-soft:#3a1418}
+  :root[data-accent="grey"]{--brand:#2b2c30;--link:#2b2c30;--brand-soft:#ececee}
+  :root[data-theme="dark"][data-accent="grey"]{--brand:#e9e9ec;--brand-ink:#131417;--link:#e9e9ec;--brand-soft:#26272b}
+
+  body{font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink);letter-spacing:-.003em}
+  h2{font-size:18px;font-weight:600;letter-spacing:-.015em;margin:0 0 12px}
+  h3{font-size:13.5px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:-.005em;margin:0 0 10px}
+  a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
+  .muted{color:var(--muted)} .small{font-size:12.5px}
+  .mono,td.num,th.num,.kpi-v,.oc-val{font-variant-numeric:tabular-nums}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:none}
+  .grid{gap:12px} .row{gap:8px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);background:transparent;white-space:nowrap}
+  tr:last-child>td{border-bottom:0}
+  th:first-child,td:first-child{padding-left:0} th:last-child,td:last-child{padding-right:0}
+  tr.click:hover td{background:var(--hover)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;font-size:13.5px;font-weight:500;background:var(--brand);color:var(--brand-ink);border:1px solid transparent;box-shadow:none;line-height:1}
+  .btn:hover{filter:brightness(1.07)}
+  .btn.ghost{background:var(--panel);color:var(--ink);border-color:var(--line2)} .btn.ghost:hover{background:var(--hover);filter:none}
+  .btn.danger{background:var(--panel);color:var(--red);border-color:var(--danger-line)}
+  .btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+  .btn:disabled{opacity:.55;cursor:default;filter:none}
+  input,select,textarea{font:inherit;font-size:13.5px;padding:7px 10px;border:1px solid var(--field-line);border-radius:6px;background:var(--field);color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+  label{font-size:12.5px;font-weight:500;color:var(--muted)}
+  .badge,.pill{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11.5px;font-weight:500;line-height:18px;background:var(--chip);color:var(--muted);white-space:nowrap}
+  .badge.blue{background:var(--chip);color:var(--muted)}
+  .badge.green{background:var(--green-soft);color:var(--green)} .badge.red{background:var(--red-soft);color:var(--red)} .badge.amber{background:var(--amber-soft);color:var(--amber)}
+  .empty{color:var(--muted);text-align:left;padding:6px 0 2px;font-size:13px}
+  .hint{background:var(--panel2);border:1px solid var(--line);color:var(--ink2);border-radius:6px;padding:9px 12px;font-size:13px}
+  .note{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--ink2);margin-bottom:12px}
+  .stat .n{font-size:22px;font-weight:600;letter-spacing:-.02em} .stat .l{font-size:12.5px}
+  .kv{grid-template-columns:130px 1fr;gap:6px 14px} .kv div:nth-child(odd){font-size:12.5px}
+  .timeline li{padding:9px 0}
+  dialog{border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-pop)}
+  dialog::backdrop{background:rgba(8,9,11,.55)}
+  .dlg-h{padding:14px 18px} .dlg-h h2{font-size:15px;font-weight:600} .dlg-b{padding:16px 18px} .dlg-f{padding:12px 18px;background:var(--panel2);border-radius:0 0 10px 10px}
+  .toast{background:var(--ink);color:var(--bg);border-radius:6px;font-size:13px;padding:9px 14px}
+  .loc-menu{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-pop)}
+  .swatch{border-width:1px;border-radius:6px} .swatch.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+  .req{border-left:3px solid var(--amber)}
+  .search{max-width:260px}
+
+  /* header + navigation */
+  header#side,#mtop{background:var(--panel);color:var(--ink);border-color:var(--line)}
+  .loc-btn{color:var(--ink);font-size:14px;font-weight:600}
+  .loc-btn:hover{background:var(--hover)}
+  .brandname{font-weight:600;letter-spacing:-.01em}
+  .brandlogo{height:24px;max-width:110px;background:transparent;padding:0;border-radius:3px}
+  .locname{font-size:12px;font-weight:500;color:var(--muted);opacity:1;border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--panel2)}
+  #nav button{color:var(--muted);font-weight:500;border-radius:6px}
+  #nav button:hover{background:var(--hover);color:var(--ink)}
+  #nav button.active{background:var(--hover);color:var(--ink)}
+  .navcount{background:var(--brand);color:var(--brand-ink);border-radius:4px;font-size:10.5px;font-weight:600;padding:0 5px;margin-left:6px}
+  .theme-btn{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:6px;font-size:13px;display:inline-flex;align-items:center;gap:8px}
+  .theme-btn:hover{background:var(--hover);color:var(--ink)}
+  .av{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--chip);border:1px solid var(--line2);color:var(--ink);font-size:10.5px;font-weight:600;flex:none}
+  .sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);opacity:1;white-space:nowrap;padding:3px 8px;border-radius:99px;border:1px solid var(--line)}
+  .sync i{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+  .sync.busy i{background:var(--faint);animation:pulse 1s infinite} .sync.err{background:var(--red-soft);color:var(--red);border-color:var(--danger-line);cursor:pointer} .sync.err i{background:var(--red)}
+  @keyframes pulse{50%{opacity:.3}}
+  #menubtn{background:transparent;color:var(--ink);border:1px solid var(--line2);width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center}
+  .mloc{color:var(--muted);border-color:var(--line2);font-size:12px}
+  #mtop{border-bottom:1px solid var(--line);padding:max(8px,env(safe-area-inset-top)) 12px 8px max(12px,env(safe-area-inset-left))}
+  #mtop #mnew{margin-left:auto;flex:none}
+  body.auth #hdrnew, body.auth #mnew{display:none}
+
+  @media (min-width:901px){
+    header#side{position:sticky;top:0;bottom:auto;width:auto;height:52px;flex-direction:row;align-items:center;gap:4px;padding:0 16px;padding-left:max(16px,env(safe-area-inset-left));
+      border-bottom:1px solid var(--line);overflow:visible;transform:none;box-shadow:none}
+    #side .loc-btn{width:auto;margin:0 8px 0 -6px;padding:5px 8px;flex-wrap:nowrap;gap:8px;white-space:nowrap}
+    #side .brandname{font-size:14px;width:auto}
+    #side .brandlogo{height:24px;max-width:110px}
+    #side nav{flex-direction:row;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+    #side nav::-webkit-scrollbar{display:none}
+    #side nav button{width:auto;padding:6px 10px;font-size:13.5px;white-space:nowrap;flex:none}
+    .sidefoot{margin:0 0 0 8px;flex-direction:row;align-items:center;gap:4px;padding:0;border:0;flex:none}
+    .sidefoot .theme-btn{width:auto;padding:5px 7px;margin:0}
+    .sidefoot .sync{margin:0 6px 0 0}
+    .sidefoot #hdrnew{margin:0 6px}
+    .sidefoot .lbl-t{display:none}
+    .loc-menu{top:50px;left:12px}
+    main{margin-left:0;padding:20px 24px 40px}
+    #mtop{display:none}
+  }
+  @media (max-width:900px){
+    header#side{background:var(--panel);border-right:1px solid var(--line);box-shadow:var(--shadow-pop)}
+    #side nav button{font-size:15px;padding:11px 12px}
+    .sidefoot{border-top:1px solid var(--line)}
+    .sidefoot #hdrnew{display:none}
+    .sidefoot .theme-btn{padding:9px 12px}
+    main{padding:14px 12px max(28px,env(safe-area-inset-bottom))}
+    .panel{padding:12px 14px}
+  }
+  main>*{max-width:1200px}
+
+  /* page header */
+  .pagehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .pagehead h2{margin:0} .pagehead .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+  /* KPI strip */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin-bottom:12px;overflow:hidden}
+  .kpi{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:14px 16px;cursor:pointer;border-left:1px solid var(--line);min-width:0}
+  .kpi:first-child{border-left:0}
+  .kpi:hover{background:var(--hover)}
+  .kpi:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+  .kpi-l{font-size:12.5px;color:var(--muted);font-weight:500}
+  .kpi-v{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi-s{font-size:12px;color:var(--muted)}
+  .kpi.red .kpi-v{color:var(--red)} .kpi.amber .kpi-v{color:var(--amber)}
+  .kpi.red .kpi-l::before,.kpi.amber .kpi-l::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+  .kpi.red .kpi-l{color:var(--red)} .kpi.amber .kpi-l{color:var(--amber)}
+
+  /* dashboard grid */
+  .dgrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;align-items:start}
+  .dcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .dcol>.panel{margin:0}
+  .phead{display:flex;align-items:center;gap:8px;margin:-2px 0 8px}
+  .phead h3{margin:0}
+  .count{font-size:11.5px;color:var(--muted);background:var(--chip);border-radius:4px;padding:0 6px;line-height:18px}
+  .plink{font-size:12.5px;color:var(--muted)} .plink:hover{color:var(--ink);text-decoration:none}
+  .subh{font-size:12px;color:var(--muted);font-weight:500;margin:12px 0 4px}
+  .more{font-size:12.5px;padding-top:8px}
+  .aging{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  .aging div{display:flex;flex-direction:column;font-size:12px} .aging span{color:var(--muted)} .aging b{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .panel.flash{box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 45%,transparent);transition:box-shadow .3s}
+
+  /* list rows */
+  .list{display:flex;flex-direction:column}
+  .li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .li:first-child{border-top:0}
+  .li.click{cursor:pointer;margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:6px} .li.click:hover{background:var(--hover)}
+  .li-main{display:flex;flex-direction:column;min-width:0;flex:1}
+  .li-main b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .li-main span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* recurring order cards */
+  .ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .ocard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;background:var(--panel2);text-align:left}
+  .ocard:hover{border-color:var(--line2);background:var(--hover)}
+  .ocard.paused{opacity:.65}
+  .oc-top{display:flex;align-items:flex-start;gap:10px}
+  .oc-cust{min-width:0;flex:1}
+  .oc-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .oc-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .oc-val{font-weight:600;font-size:15px;white-space:nowrap}
+  .oc-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .oc-meta div{display:flex;flex-direction:column;font-size:12.5px;min-width:0}
+  .oc-meta span{color:var(--muted);font-size:11.5px}
+  .oc-meta b{font-weight:500}
+  .oc-meta .badge{align-self:flex-start;margin-top:3px}
+  .oc-act{display:flex;gap:6px}
+
+  @media (max-width:1000px){ .dgrid{grid-template-columns:1fr} }
+  @media (max-width:720px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .kpi:nth-child(3){border-left:0} .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+    .kpi{padding:12px 14px} .kpi-v{font-size:19px}
+    .pagehead .btn.ghost{display:none}
+    .pagehead #dnewinv{margin-left:auto}
+    .aging{grid-template-columns:1fr 1fr;row-gap:8px}
+  }
+  @media (max-width:640px){
+    .grid.cards .stat .n{font-size:19px}
+    main table.dt td:last-child{padding-left:0!important}
+    main table td::before{font-size:12px}
+  }
+  @media print{#mtop,header#side{display:none!important}}
+
+  body[data-view="dashboard"] #hdrnew, body[data-view="dashboard"] #mnew{display:none}
+  main td .btn:not(.ghost):not(.danger){background:var(--panel);color:var(--ink);border-color:var(--line2)}
+  main td .btn:not(.ghost):not(.danger):hover{background:var(--hover);filter:none}
+  @media (max-width:640px){
+    main table.dt tr:first-child:has(th){display:none}
+    main table.dt tr{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;row-gap:2px;align-items:center;padding:10px 0}
+    main table.dt td{display:block;padding:0!important;text-align:left!important;font-size:13px}
+    main table.dt td::before{content:none!important}
+    main table.dt td:nth-child(1){grid-column:1/3;grid-row:1;font-size:14px}
+    main table.dt td:nth-child(4){grid-column:3;grid-row:1;text-align:right!important}
+    main table.dt td:nth-child(2){grid-column:1;grid-row:2;color:var(--muted)}
+    main table.dt td:nth-child(3){grid-column:2;grid-row:2;color:var(--muted)}
+    main table.dt td:nth-child(5){grid-column:3;grid-row:2;text-align:right!important}
+  }
 </style>
 </head>
 <body>
-<div id="mtop"><button id="menubtn" aria-label="Open menu">☰</button><span id="mtitle"></span></div>
+<div id="mtop"><button id="menubtn" aria-label="Open menu"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><span id="mtitle"></span><button class="btn sm" id="mnew">New invoice</button></div>
 <div id="scrim"></div>
 <header id="side">
   <span id="brandbar" class="loc-btn"></span><button class="loc-btn" id="locbtn" title="Switch location"></button>
   <nav id="nav"></nav>
   <div class="sidefoot"><span class="sync" id="sync"></span>
-  <button class="theme-btn" id="refreshbtn" title="Get the latest changes from your team">Refresh</button>
+  <button class="theme-btn ib" id="refreshbtn" title="Get the latest changes from your team" aria-label="Refresh"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl-t">Refresh</span></button>
+  <button class="btn sm" id="hdrnew">New invoice</button>
   <button class="theme-btn" id="userbtn" title="Your account"></button>
   <button class="theme-btn" id="themebtn" title="Switch light / dark mode"></button></div>
   <div class="loc-menu" id="locmenu" hidden></div>
@@ -596,9 +801,9 @@ function mirror(t,r){
 }
 function setSync(state,err){
   const el=$('#sync'); if(!el) return;
-  el.className='sync'+(state==='error'?' err':'');
-  el.textContent=state==='saving'?'Saving…':state==='error'?'Not saved. Tap to retry':state==='saved'?'✓ Saved':'';
-  el.title=err?(err.message||String(err)):'';
+  el.className='sync '+(state==='error'?'err':state==='saving'?'busy':'ok');
+  el.innerHTML=`<i></i><span>${state==='saving'?'Saving':state==='error'?'Not saved · Retry':'Synced'}</span>`;
+  el.title=err?(err.message||String(err)):state==='error'?'':'All changes are saved to the cloud. Backups are in Settings.';
   el.onclick=state==='error'?()=>{ dirty=true; flush(); }:null;
   if(state==='error') toast('Could not save to the cloud: '+(err&&err.message||err));
 }
@@ -665,7 +870,7 @@ function invBadge(inv){
   if(!isOpen(inv)) return '<span class="badge green">Paid</span>';
   const od = daysBetween(inv.dueDate||todayStr(), todayStr());
   if(inv.dueDate && od>0) return `<span class="badge red">${od}d overdue</span>`;
-  if(Number(inv.paid)>0) return '<span class="badge amber">Partial</span>';
+  if(Number(inv.paid)>0) return '<span class="badge">Partial</span>';
   return '<span class="badge blue">Open</span>';
 }
 function fuBadge(a){
@@ -696,11 +901,12 @@ function setupNav(){
     ?[['dashboard','Dashboard'],['accounts','Accounts'],['invoices','Invoices'],['prospects','Prospects'],['queue','Approvals'+(pend?`<span class="navcount">${pend}</span>`:'')],['team','Team'],['commissions','Commissions'],['templates','Templates'],['settings','Settings']]
     :[['dashboard','Dashboard'],['accounts','My Hotels'],['invoices','Invoices'],['prospects','Prospects'],['queue','My Emails'+(ret?`<span class="navcount">${ret}</span>`:'')],['commissions','My Commission'],['settings','Settings']];
   $('#nav').innerHTML=items.map(([v,t])=>`<button data-view="${v}">${t}</button>`).join('');
-  $('#userbtn').textContent=''+(ME.name||ME.email).split(' ')[0];
+  { const nm=(ME.name||ME.email||'?').trim(), ini=nm.split(/[\s@.]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+    $('#userbtn').innerHTML=`<span class="av">${esc(ini)}</span><span class="lbl-t">${esc(nm.split(' ')[0])}</span>`; $('#userbtn').title=`${nm}: your settings`; }
 }
 function render(){
   if(!ME) return;
-  drawHeader(); setupNav();
+  drawHeader(); setupNav(); document.body.dataset.view=view;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active', b.dataset.view===view || (view==='account'&&b.dataset.view==='accounts')));
   if((view==='team'||view==='templates')&&!isAdmin()) view='dashboard';
   const fn = {prospects:vProspects,dashboard:vDashboard,accounts:vAccounts,account:vAccount,invoices:vInvoices,templates:vTemplates,settings:vSettings,queue:vQueue,team:vTeam,commissions:vCommissions}[view];
@@ -710,61 +916,76 @@ function render(){
 const bind = {};
 
 /* ============ Dashboard ============ */
+function mrrOf(a){ const o=a.order; if(!o||o.paused||a.status==='Inactive'||!orderLines(a).length) return 0;
+  const v=orderLines(a).reduce((t,x)=>t+x.qty*x.rate,0);
+  const f=o.freq==='weekly'?52/12:o.freq==='biweekly'?26/12:o.freq==='monthly'?1:(o.freq==='custom'&&Number(o.every)>0?(365/12)/Number(o.every):0);
+  return v*f; }
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 function vDashboard(){
   const t=todayStr();
   const open = S.invoices.filter(isOpen);
-  const overdue = open.filter(i=>i.dueDate && i.dueDate<t);
+  const overdue = open.filter(i=>i.dueDate && i.dueDate<t).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
   const totalOpen = open.reduce((s,i)=>s+balance(i),0);
   const totalOver = overdue.reduce((s,i)=>s+balance(i),0);
   const due = S.accounts.filter(a=>a.status!=='Inactive' && !a.recurring && a.nextFollowUp && a.nextFollowUp<=t).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp));
   const upcoming = S.accounts.filter(a=>a.status!=='Inactive' && !a.recurring && a.nextFollowUp && a.nextFollowUp>t && daysBetween(t,a.nextFollowUp)<=7).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp));
   const orders = S.accounts.filter(a=>a.order&&orderLines(a).length).sort((a,b)=>(a.order.paused?1:0)-(b.order.paused?1:0)||(a.order.nextDate||'9999').localeCompare(b.order.nextDate||'9999'));
-  const ordersDue = S.accounts.filter(a=>a.status!=='Inactive'&&a.order&&!a.order.paused&&a.order.nextDate&&daysBetween(t,a.order.nextDate)<=3&&orderLines(a).length).sort((a,b)=>a.order.nextDate.localeCompare(b.order.nextDate));
-  const backupWarn = isAdmin() && DB.accounts.length && (!ROOT.lastBackup || daysBetween(ROOT.lastBackup,t)>30);
-  const aging = [[0,30],[31,60],[61,90],[91,99999]].map(([lo,hi])=>overdue.filter(i=>{const d=daysBetween(i.dueDate,t);return d>=lo&&d<=hi}).reduce((s,i)=>s+balance(i),0));
+  const ordersDue = orders.filter(a=>a.status!=='Inactive'&&!a.order.paused&&a.order.nextDate&&daysBetween(t,a.order.nextDate)<=3);
+  const mrr = S.accounts.reduce((s,a)=>s+mrrOf(a),0), activeOrders=S.accounts.filter(a=>mrrOf(a)>0).length;
+  const aging = [[1,30],[31,60],[61,90],[91,99999]].map(([lo,hi])=>overdue.filter(i=>{const d=daysBetween(i.dueDate,t);return d>=lo&&d<=hi}).reduce((s,i)=>s+balance(i),0));
+  const kpi=(label,value,sub,tone,goTo)=>`<button class="kpi ${tone||''}" data-go="${goTo}"><span class="kpi-l">${label}</span><span class="kpi-v">${value}</span><span class="kpi-s">${sub}</span></button>`;
+  const freqTxt=o=>o.freq==='custom'?`Every ${o.every} days`:FREQ[o.freq]||'';
+  const rel=d=>d===null?'':d<0?`<span class="badge red">${-d}d late</span>`:d===0?'<span class="badge amber">Today</span>':d===1?'<span class="badge amber">Tomorrow</span>':d<=3?`<span class="badge amber">In ${d} days</span>`:`<span class="muted">in ${d} days</span>`;
+  const welcome = !S.accounts.length?`<div class="note">${isAdmin()?`Add your first hotel under <a href="#" onclick="go('accounts');return false">Accounts</a>, or import from the offline app in <a href="#" onclick="go('settings');return false">Settings</a>. Invite salespeople from <a href="#" onclick="go('team');return false">Team</a>.`:`Welcome, ${esc((ME.name||'').split(' ')[0]||'there')}. You don't have any hotels in ${esc(curLoc().name)} yet. Your admin can assign some to you.`}</div>`:'';
   return `
-  ${!S.accounts.length?`<div class="panel hint" style="margin-bottom:14px">${isAdmin()?`Welcome! Add your first hotel under <b>Accounts</b>, or bring in everything from the offline app under <b>Settings → Import from the offline app</b>. Invite salespeople from the <b>Team</b> tab.`:`Welcome, ${esc((ME.name||'').split(' ')[0]||'there')}! You don't have any hotels in ${esc(curLoc().name)} yet. Your admin can assign hotels to you, or add your own with <b>+ Add Hotel</b>. Use the location name at the top-left to switch locations.`}</div>`:''}
+  <div class="pagehead"><div><h2>Dashboard</h2><div class="sub">${esc(curLoc().name)} · ${fmtDate(t)}</div></div><span class="spacer"></span>
+    <button class="btn ghost" id="neworder">New recurring order</button><button class="btn" id="dnewinv">New invoice</button></div>
+  ${welcome}
   ${emailPanel()}
-  ${newsDashPanel()}
-  ${backupWarn?`<div class="panel hint" style="margin-bottom:14px;background:var(--amber-soft);color:var(--amber)">Your data is saved online. For extra safety, <a href="#" onclick="go('settings');return false">download a backup</a> about once a month.</div>`:''}
-  <div class="grid cards" style="margin-bottom:14px">
-    <div class="panel stat amber"><div class="n">${due.length}</div><div class="l">Follow-ups due now</div></div>
-    <div class="panel stat"><div class="n">${open.length}</div><div class="l">Open invoices</div></div>
-    <div class="panel stat"><div class="n">${money(totalOpen)}</div><div class="l">Total outstanding</div></div>
-    <div class="panel stat red"><div class="n">${money(totalOver)}</div><div class="l">Past due (${overdue.length})</div></div>
+  <div class="kpis">
+    ${kpi('Outstanding',money(totalOpen),plural(open.length,'open invoice'),'','invoices')}
+    ${kpi('Overdue',money(totalOver),overdue.length?`${plural(overdue.length,'invoice')} past due`:'Nothing past due',overdue.length?'red':'','overdue')}
+    ${kpi('Monthly recurring',money(mrr),activeOrders?plural(activeOrders,'active order'):'No active orders','','orders')}
+    ${kpi('Follow-ups due',String(due.length),upcoming.length?`${upcoming.length} more this week`:'Nothing else this week',due.length?'amber':'','followups')}
   </div>
-  <div class="panel" style="margin-bottom:14px">
-    <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Recurring orders</h3>
-      ${ordersDue.length?`<span class="badge amber">${ordersDue.length} due soon</span>`:''}<span class="spacer"></span>
-      <button class="btn sm" id="neworder">+ Set up recurring order</button></div>
-    ${orders.length?`<table><tr><th>Hotel</th><th>How often</th><th>Next order</th><th class="num">Order total</th><th></th></tr>
-    ${orders.map(a=>{ const o=a.order, d=o.nextDate?daysBetween(t,o.nextDate):null, tot=orderLines(a).reduce((s,x)=>s+x.qty*x.rate,0);
-      const badge=o.paused?'<span class="badge">Paused</span>':d===null?'—':d<0?`<span class="badge red">${-d}d overdue</span>`:d===0?'<span class="badge amber">Today</span>':d<=3?`<span class="badge amber">In ${d}d</span>`:d<=7?`<span class="badge blue">In ${d}d</span>`:'';
-      return `<tr class="click" data-acct="${a.id}"><td><b>${esc(a.name)}</b><div class="small muted">${orderLines(a).length} item${orderLines(a).length===1?'':'s'}</div></td>
-      <td class="small">${esc(o.freq==='custom'?`Every ${o.every} days`:FREQ[o.freq])}</td>
-      <td>${o.paused?'':`<div>${fmtDate(o.nextDate)}</div>`}${badge}</td>
-      <td class="num">${money(tot)}</td>
-      <td class="num" style="white-space:nowrap"><button class="btn sm ghost" data-editorder="${a.id}">Edit</button> ${!o.paused?`<button class="btn sm ${d!==null&&d<=3?'':'ghost'}" data-orderinv="${a.id}">Invoice</button>`:''}</td></tr>`; }).join('')}</table>`
-    :'<div class="empty">No recurring orders yet. Click <b>+ Set up recurring order</b> to add one and see its due dates here.</div>'}
-  </div>
-  <div class="grid two">
-    <div class="panel">
-      <h3>Follow-ups due</h3>
-      ${due.length?`<table>${due.map(a=>`<tr class="click" data-acct="${a.id}"><td><b>${esc(a.name)}</b><div class="small muted">${esc(a.contact||'')}</div></td><td>${fuBadge(a)}</td><td class="num"><button class="btn sm" data-email="${a.id}">Email</button></td></tr>`).join('')}</table>`:'<div class="empty">Nothing due. Nice work! </div>'}
-      ${upcoming.length?`<h3 style="margin-top:18px">Next 7 days</h3><table>${upcoming.map(a=>`<tr class="click" data-acct="${a.id}"><td>${esc(a.name)}</td><td class="num">${fuBadge(a)}</td></tr>`).join('')}</table>`:''}
+  <div class="dgrid">
+    <div class="dcol">
+      <section class="panel" id="d-overdue">
+        <div class="phead"><h3>Overdue invoices</h3>${overdue.length?`<span class="count">${overdue.length}</span>`:''}<span class="spacer"></span><a href="#" class="plink" onclick="go('invoices');return false">All invoices</a></div>
+        ${overdue.length?`<table class="dt"><tr><th>Customer</th><th>Invoice</th><th>Due</th><th class="num">Balance</th><th></th></tr>
+          ${overdue.slice(0,8).map(i=>`<tr class="click" data-acct="${i.accountId}"><td><b>${esc(acct(i.accountId)?.name||'?')}</b></td><td class="mono">#${esc(i.number)}</td><td>${fmtDate(i.dueDate)} ${invBadge(i)}</td><td class="num"><b>${money(balance(i))}</b></td><td class="num"><button class="btn sm ghost" data-remind="${i.id}">Remind</button></td></tr>`).join('')}</table>
+          ${overdue.length>8?`<div class="more"><a href="#" onclick="go('invoices');return false">${overdue.length-8} more overdue</a></div>`:''}
+          <div class="aging">${['1–30 days','31–60 days','61–90 days','90+ days'].map((l,k)=>`<div><span>${l}</span><b class="${aging[k]?'':'muted'}">${money(aging[k])}</b></div>`).join('')}</div>`
+        :`<div class="empty">No overdue invoices.</div>`}
+      </section>
+      <section class="panel" id="d-orders">
+        <div class="phead"><h3>Recurring orders</h3>${ordersDue.length?`<span class="badge amber">${ordersDue.length} due soon</span>`:orders.length?`<span class="count">${orders.length}</span>`:''}<span class="spacer"></span><a href="#" class="plink" id="neworder2">Add order</a></div>
+        ${orders.length?`<div class="ocards">${orders.map(a=>{ const o=a.order, d=o.nextDate?daysBetween(t,o.nextDate):null, n=orderLines(a).length, tot=orderLines(a).reduce((s,x)=>s+x.qty*x.rate,0);
+          return `<div class="ocard${o.paused?' paused':''}" data-acct="${a.id}">
+            <div class="oc-top"><div class="oc-cust"><div class="oc-name">${esc(a.name)}</div><div class="oc-sub">${a.contact?esc(a.contact)+' · ':''}${plural(n,'item')}</div></div><div class="oc-val">${money(tot)}</div></div>
+            <div class="oc-meta"><div><span>Frequency</span><b>${esc(freqTxt(o))}</b></div><div><span>Next order</span><b>${o.paused?'Paused':o.nextDate?fmtDate(o.nextDate):'Not set'}</b> ${o.paused?'':rel(d)}</div></div>
+            <div class="oc-act"><button class="btn sm ghost" data-editorder="${a.id}">Edit</button>${!o.paused?`<button class="btn sm ${d!==null&&d<=3?'':'ghost'}" data-orderinv="${a.id}">Create invoice</button>`:''}</div></div>`; }).join('')}</div>`
+        :`<div class="empty">No recurring orders. <a href="#" id="neworder3">Set one up</a> to track order dates and monthly revenue.</div>`}
+      </section>
     </div>
-    <div class="panel">
-      <h3>Past-due invoices</h3>
-      ${overdue.length?`<table>${overdue.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).map(i=>`<tr class="click" data-acct="${i.accountId}"><td><b>${esc(acct(i.accountId)?.name||'?')}</b><div class="small muted">#${esc(i.number)} · due ${fmtDate(i.dueDate)}</div></td><td>${invBadge(i)}</td><td class="num">${money(balance(i))}<div><button class="btn sm ghost" data-remind="${i.id}" style="margin-top:4px">Remind</button></div></td></tr>`).join('')}</table>`:'<div class="empty">No past-due invoices.</div>'}
-      <h3 style="margin-top:18px">Aging (past due)</h3>
-      <table><tr><th>1–30</th><th>31–60</th><th>61–90</th><th>90+</th></tr>
-      <tr>${aging.map(v=>`<td>${money(v)}</td>`).join('')}</tr></table>
+    <div class="dcol">
+      <section class="panel" id="d-followups">
+        <div class="phead"><h3>Follow-ups</h3>${due.length?`<span class="count">${due.length} due</span>`:''}<span class="spacer"></span><a href="#" class="plink" onclick="go('accounts');return false">Accounts</a></div>
+        ${due.length?`<div class="list">${due.map(a=>`<div class="li click" data-acct="${a.id}"><div class="li-main"><b>${esc(a.name)}</b><span>${esc(a.contact||'')}</span></div>${fuBadge(a)}<button class="btn sm ghost" data-email="${a.id}">Email</button></div>`).join('')}</div>`:`<div class="empty">No follow-ups due.</div>`}
+        ${upcoming.length?`<div class="subh">Next 7 days</div><div class="list">${upcoming.map(a=>`<div class="li click" data-acct="${a.id}"><div class="li-main"><b>${esc(a.name)}</b><span>${esc(a.contact||'')}</span></div>${fuBadge(a)}</div>`).join('')}</div>`:''}
+      </section>
+      ${newsDashPanel()}
     </div>
   </div>`;
 }
 bind.dashboard = () => { bindCommon();
   document.querySelectorAll('[data-editorder]').forEach(b=>b.onclick=e=>{e.stopPropagation(); orderForm(b.dataset.editorder);});
-  $('#neworder').onclick=()=>pickOrderHotel(); };
+  $('#neworder').onclick=()=>pickOrderHotel();
+  ['#neworder2','#neworder3'].forEach(id=>{ const el=$(id); if(el) el.onclick=e=>{ e.preventDefault(); pickOrderHotel(); }; });
+  $('#dnewinv').onclick=newInvoice;
+  const jump=id=>{ const el=document.getElementById(id); if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1200); } };
+  document.querySelectorAll('.kpi[data-go]').forEach(k=>k.onclick=()=>{ const g=k.dataset.go;
+    if(g==='invoices') go('invoices'); else jump({overdue:'d-overdue',orders:'d-orders',followups:'d-followups'}[g]); }); };
 function pickOrderHotel(){
   if(!S.accounts.length) return toast('Add a hotel first');
   const list=S.accounts.slice().sort((a,b)=>a.name.localeCompare(b.name));
@@ -1594,7 +1815,7 @@ function newsDashPanel(){
   const recent=DB.accounts.filter(r=>r.location_id===curLoc().id&&r.data.news&&r.data.news.summary&&daysBetween(r.data.news.checked,todayStr())<=31&&(isAdmin()||r.rep_id===ME.id))
     .sort((x,y)=>String(y.data.news.checked).localeCompare(String(x.data.news.checked))).slice(0,6);
   if(!recent.length) return '';
-  return `<div class="panel" style="margin-bottom:14px"><h3>Hotel news this month</h3>
+  return `<section class="panel"><div class="phead"><h3>Hotel news this month</h3></div>
     ${recent.map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><a href="#" data-gonews="${r.id}"><b>${esc(r.data.name)}</b></a> <span class="small muted">· ${fmtDate(r.data.news.checked)}</span><div class="small">${esc(r.data.news.summary)}</div></div>`).join('')}</div>`;
 }
 document.getElementById('app').addEventListener('click',e=>{
@@ -2255,8 +2476,9 @@ function maybeAutoProspect(){
 
 /* ============ Theme & location switcher ============ */
 const mq=window.matchMedia('(prefers-color-scheme: dark)');
+if(!ROOT.v2look){ if(ROOT.theme==='system') ROOT.theme='dark'; ROOT.v2look=1; try{ saveRoot(); }catch(e){} }
 function applyTheme(){ document.documentElement.dataset.accent=ROOT.accent||'teal'; const t=ROOT.theme==='system'?(mq.matches?'dark':'light'):ROOT.theme; document.documentElement.dataset.theme=t;
-  const b=$('#themebtn'); b.textContent=t==='dark'?'Light mode':'Dark mode'; b.title=`Currently ${t} mode${ROOT.theme==='system'?' (following your device)':''}. Click to switch.`; }
+  const b=$('#themebtn'); b.classList.add('ib'); b.innerHTML=(t==='dark'?'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>')+`<span class="lbl-t">${t==='dark'?'Light mode':'Dark mode'}</span>`; b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode'); b.title=`Currently ${t} mode${ROOT.theme==='system'?' (following your device)':''}. Click to switch.`; }
 mq.addEventListener?.('change',applyTheme);
 $('#themebtn').onclick=()=>{ ROOT.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'; saveRoot(); applyTheme(); };
 applyTheme();
@@ -2396,6 +2618,8 @@ sb.auth.onAuthStateChange((event)=>{
 });
 $('#refreshbtn').onclick=()=>refreshData(false);
 $('#userbtn').onclick=()=>go('settings');
+function newInvoice(){ if(!S.accounts.length) return toast('Add a hotel first'); invoiceForm(null, view==='account'?viewArg:(S.accounts.find(a=>a.id===viewArg)?viewArg:null)); }
+$('#hdrnew').onclick=newInvoice; $('#mnew').onclick=newInvoice;
 (async()=>{
   const {data:{session}}=await sb.auth.getSession();
   if(session) start(session.user); else authScreen('in');
