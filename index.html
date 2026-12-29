@@ -825,7 +825,8 @@ function vSettings(){
         <option value="o365" ${s.mailVia==='o365'?'selected':''}>Outlook (work / Microsoft 365)</option>
         <option value="mailto" ${s.mailVia==='mailto'?'selected':''}>My computer's email app</option></select></div>
       <div><label>Send from this Gmail address</label><input id="s_acct" type="email" value="${esc(s.mailAccount)}" placeholder="you@gmail.com">
-        <div class="small muted" style="margin-top:4px">Emails open in this exact Gmail account, even if you're signed into several. You must be signed into it in this browser. <a href="#" id="s_testmail">Test it</a></div></div>`:''}
+        <div class="small muted" style="margin-top:4px">Emails open in this exact Gmail account, even if you're signed into several. You must be signed into it in this browser. <a href="#" id="s_testmail">Test it</a></div></div>
+      ${gmailSettingsBlock()}`:''}
     </div>
     <p class="small muted">Changes save automatically. Signed in as <b>${esc(ME.email)}</b> · ${admin?'Admin':'Salesperson'}${!admin?` · commission ${esc(ME.commission_rate)}%`:''}</p>
     <div class="row"><button class="btn" id="psave">Save profile</button><button class="btn ghost" id="pw">Change password</button><span class="spacer"></span><button class="btn danger" id="signout">Sign out</button></div>
@@ -895,7 +896,7 @@ bind.settings = () => {
     if($('#s_via')) sb.auth.updateUser({data:{mailVia:S.settings.mailVia,mailAccount:S.settings.mailAccount}}).catch(()=>{}); };
   $('#pw').onclick=async()=>{ const p=prompt('New password (at least 6 characters):'); if(!p) return; if(p.length<6) return alert('Password must be at least 6 characters.'); const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not change password: '+error.message:'Password changed.'); };
   $('#signout').onclick=signOut;
-  if(isAdmin()) bindLabelsSettings();
+  if(isAdmin()){ bindLabelsSettings(); bindGmailSettings(); }
   autoSave([['#psave',['s_name','s_user','s_ph','s_via','s_acct']],['#ssave',['s_co','s_bem','s_addr','s_nin','s_terms','s_tax','s_fu','s_pay']],['#aisave',['s_pitch','s_key','s_auto','s_carea','s_cnt','s_news']]]);
   if($('#s_testmail')) $('#s_testmail').onclick=e=>{ e.preventDefault(); const a=$('#s_acct').value.trim(); if(!a) return alert('Enter your Gmail address first.'); S.settings.mailAccount=a; openMail(a,'','Test from the hotel accounts app','If this opened in the right Gmail account, you are all set. You can close it without sending.'); };
   if($('#s_logo')) $('#s_logo').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ S.settings.logo=await shrinkImage(f); save(); toast('Logo saved'); render(); }catch(x){ alert(x.message); } };
@@ -1244,10 +1245,10 @@ function composeEmail(accountId,opts={}){
     <div class="full"><label>Subject</label><input id="f_sub"></div>
     <div class="full"><label>Message</label><textarea id="f_body" style="min-height:240px"></textarea></div>
     <div><label>Next follow-up (optional)</label><input id="f_fu" type="date" value="${a.recurring?'':addDays(todayStr(),S.settings.followupDays)}"></div></div>
-    <p class="small muted" id="attachhint">${isAdmin()?'To attach the invoice: click <a href="#" id="prev">open the invoice</a>, choose <b>Save as PDF</b>, then attach that PDF in Gmail before sending.':'The invoice (<a href="#" id="prev">preview</a>) will be attached by your admin when they approve and send this email.'}</p>
+    <p class="small muted" id="attachhint">${directOn()?'The invoice PDF will be attached automatically (<a href="#" id="prev">preview</a>).':isAdmin()?'To attach the invoice: click <a href="#" id="prev">open the invoice</a>, choose <b>Save as PDF</b>, then attach that PDF in Gmail before sending.':'The invoice (<a href="#" id="prev">preview</a>) will be attached by your admin when they approve and send this email.'}</p>
     ${!isAdmin()?'<p class="small hint" style="padding:8px 10px;border-radius:8px">This goes to your admin for approval. They may edit it before sending it.</p>':''}
     ${!S.settings.myName?'<p class="small" style="color:var(--amber)">Tip: add your name &amp; phone under Settings so your signature fills in.</p>':''}`,
-  isAdmin()?`<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn ghost" id="copy">Copy text</button><button class="btn" id="send">${{gmail:'Send with Gmail',outlook:'Send with Outlook',o365:'Send with Outlook',mailto:'Open in email app'}[S.settings.mailVia]||'Send'}</button>`
+  isAdmin()?`<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn ghost" id="copy">Copy text</button><button class="btn" id="send">${directOn()?'Send now':{gmail:'Send with Gmail',outlook:'Send with Outlook',o365:'Send with Outlook',mailto:'Open in email app'}[S.settings.mailVia]||'Send'}</button>`
   :`<button class="btn ghost" onclick="dlg.close()">Cancel</button><button class="btn" id="request">Request to send</button>`);
   const tplSel=dlg.querySelector('#f_tpl'), invSel=dlg.querySelector('#f_inv');
   const refresh=()=>{
@@ -1283,6 +1284,14 @@ function composeEmail(accountId,opts={}){
   }; return; }
   dlg.querySelector('#send').onclick=()=>{
     const to=v('f_to'); if(!to) return alert('Add an email address.');
+    if(directOn()){
+      const tp=getGmailToken(), btn=dlg.querySelector('#send'); btn.disabled=true; btn.textContent='Sending…';
+      const t=S.templates.find(x=>x.id===tplSel.value);
+      const ids=t&&t.kind==='invoice'&&invSel.value?[invSel.value]:t&&t.kind==='statement'?open.slice(0,10).map(i=>i.id):[];
+      gmailSend(tp,{to,cc:v('f_cc'),subject:v('f_sub'),body:dlg.querySelector('#f_body').value,invoiceIds:ids})
+        .then(()=>record(ids.length?`✓ Sent with ${ids.length>1?ids.length+' invoice PDFs':'invoice PDF'} attached`:'✓ Email sent')).catch(e=>sendErr(e,btn,'Send now'));
+      return;
+    }
     const cc=v('f_cc'), sub=v('f_sub'), body=dlg.querySelector('#f_body').value, E=encodeURIComponent, via=S.settings.mailVia||'gmail';
     if(via==='mailto'){
       const q=[]; if(cc) q.push('cc='+E(cc)); q.push('subject='+E(sub)); q.push('body='+E(body));
@@ -1414,6 +1423,186 @@ document.getElementById('app').addEventListener('click',e=>{
 });
 
 
+
+/* ============ One-click sending through Gmail ============ */
+let GTOKEN=null, GEXP=0, GEMAIL='', gisP=null, tokenClient=null, tokenCid='', tokenWaiters=[], nextPrompt='';
+try{ const t=JSON.parse(sessionStorage.getItem('gtok')||'null'); if(t&&t.exp>Date.now()+60000){ GTOKEN=t.tok; GEXP=t.exp; GEMAIL=t.email||''; } }catch(e){}
+function gClientId(){ const own=S.settings&&S.settings.gClientId; if(own) return own; const any=DB.locations.find(x=>x.settings&&x.settings.gClientId); return any?any.settings.gClientId:''; }
+const directOn=()=>isAdmin()&&!!gClientId()&&(S.settings.mailVia||'gmail')==='gmail';
+const gConnected=()=>!!GTOKEN&&GEXP>Date.now()+60000;
+const scriptP={};
+function loadScript(src){ return scriptP[src]||(scriptP[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.async=true; s.onload=res; s.onerror=()=>{ delete scriptP[src]; rej(new Error('Could not load '+src.split('/')[2]+'. Check your internet connection.')); }; document.head.appendChild(s); })); }
+function finishToken(err,tok){ const w=tokenWaiters; tokenWaiters=[]; w.forEach(x=>err?x.rej(err):x.res(tok)); }
+function loadGIS(){
+  const cid=gClientId(); if(!cid) return Promise.resolve();
+  if(tokenClient&&tokenCid===cid) return Promise.resolve();
+  return gisP=loadScript('https://accounts.google.com/gsi/client').then(()=>{
+    tokenCid=cid;
+    tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,
+      scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',
+      callback:async r=>{
+        if(r.error) return finishToken(new Error(r.error_description||r.error));
+        GTOKEN=r.access_token; GEXP=Date.now()+(Number(r.expires_in)||3600)*1000;
+        try{ const u=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+GTOKEN}}).then(x=>x.json()); GEMAIL=u.email||''; }catch(e){}
+        sessionStorage.setItem('gtok',JSON.stringify({tok:GTOKEN,exp:GEXP,email:GEMAIL}));
+        finishToken(null,GTOKEN); if(view==='settings') render();
+      },
+      error_callback:e=>finishToken(new Error(e&&e.type==='popup_closed'?'The Google window was closed before you finished.':e&&e.type==='popup_failed_to_open'?'Your browser blocked the Google pop-up. Allow pop-ups for this page and try again.':'Google sign-in failed'+(e&&e.message?': '+e.message:'.')))});
+  }).catch(e=>{ gisP=null; throw e; });
+}
+// Must be called straight from a click (before any await) so Google's pop-up is allowed.
+function getGmailToken(force){
+  if(!force&&gConnected()) return Promise.resolve(GTOKEN);
+  if(!tokenClient||tokenCid!==gClientId()){ loadGIS().catch(()=>{}); return Promise.reject(new Error('Still connecting to Google. Wait a second and click again.')); }
+  return new Promise((res,rej)=>{ tokenWaiters.push({res,rej});
+    const o={prompt:force?'select_account':nextPrompt}; const hint=S.settings.mailAccount; if(hint) o.login_hint=hint;
+    nextPrompt=''; tokenClient.requestAccessToken(o); });
+}
+function gDisconnect(){ try{ if(GTOKEN&&window.google) google.accounts.oauth2.revoke(GTOKEN,()=>{}); }catch(e){} GTOKEN=null; GEXP=0; GEMAIL=''; sessionStorage.removeItem('gtok'); }
+
+const utf8b64=str=>{ const b=new TextEncoder().encode(str); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); };
+const wrap76=s=>s.replace(/.{1,76}/g,'$&\r\n');
+const mimeHdr=s=>/^[\x20-\x7e]*$/.test(s)?s:`=?UTF-8?B?${utf8b64(s)}?=`;
+const mimeName=s=>String(s).replace(/[^\w.\- #]/g,'_');
+function buildMime({to,cc,subject,text,html,inline=[],attachments=[],fromName,fromAddr}){
+  const bd=()=>'=_b'+uid()+uid();
+  const alt=bd(), rel=bd(), mix=bd();
+  let part=`Content-Type: multipart/alternative; boundary="${alt}"\r\n\r\n--${alt}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(utf8b64(text))}\r\n--${alt}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(utf8b64(html))}\r\n--${alt}--\r\n`;
+  if(inline.length) part=`Content-Type: multipart/related; boundary="${rel}"\r\n\r\n--${rel}\r\n${part}${inline.map(x=>`--${rel}\r\nContent-Type: ${x.type}\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <${x.cid}>\r\nContent-Disposition: inline; filename="${mimeName(x.name)}"\r\n\r\n${wrap76(x.b64)}\r\n`).join('')}--${rel}--\r\n`;
+  if(attachments.length) part=`Content-Type: multipart/mixed; boundary="${mix}"\r\n\r\n--${mix}\r\n${part}${attachments.map(x=>`--${mix}\r\nContent-Type: ${x.type}; name="${mimeName(x.name)}"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="${mimeName(x.name)}"\r\n\r\n${wrap76(x.b64)}\r\n`).join('')}--${mix}--\r\n`;
+  const h=[`To: ${to}`]; if(cc) h.push(`Cc: ${cc}`);
+  if(fromAddr) h.push(`From: ${fromName?mimeHdr(fromName.replace(/["<>]/g,''))+' ':''}<${fromAddr}>`);
+  h.push(`Subject: ${mimeHdr(subject||'')}`,'MIME-Version: 1.0');
+  return h.join('\r\n')+'\r\n'+part;
+}
+const accentColor=()=>({grey:'#222222',red:'#c8102e'}[ROOT.accent]||'#0f7c8c');
+function emailHTML(text,invs){
+  const st=S.settings, pc=accentColor(), logo=companyLogo(), co=companyName();
+  const paras=esc(text).split(/\n\s*\n/).map(p=>`<p style="margin:0 0 14px">${p.replace(/\n/g,'<br>')}</p>`).join('');
+  const card=(invs||[]).length?`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;border:1px solid #e3e7e9;border-radius:6px;border-collapse:separate">
+    ${invs.map((i,k)=>`<tr><td style="padding:14px 16px;${k?'border-top:1px solid #e3e7e9;':''}"><div style="font-size:12px;color:#66737c;text-transform:uppercase;letter-spacing:.5px">Invoice #${esc(i.number)}</div><div style="font-size:13px;color:#66737c">Due ${esc(fmtDate(i.dueDate))}</div></td>
+      <td align="right" style="padding:14px 16px;${k?'border-top:1px solid #e3e7e9;':''}"><div style="font-size:12px;color:#66737c">${isOpen(i)?'Amount due':'Paid'}</div><div style="font-size:20px;font-weight:700;color:${isOpen(i)?'#1d2a33':'#1e8449'}">${esc(money(isOpen(i)?balance(i):i.amount))}</div></td></tr>`).join('')}
+    </table><p style="margin:-12px 0 20px;font-size:13px;color:#66737c">${invs.length>1?'The invoices are':'The invoice is'} attached as a PDF.</p>`:'';
+  const foot=[esc(co),esc(String(st.bizAddress||'').replace(/\n/g,', ')),esc([st.myPhone,st.bizEmail].filter(Boolean).join(' · '))].filter(Boolean).join('<br>');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0;background:#f3f5f6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f6"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e3e7e9;border-top:4px solid ${pc};border-radius:6px;font-family:Arial,Helvetica,sans-serif;color:#1d2a33;font-size:15px;line-height:1.55">
+<tr><td style="padding:22px 28px 10px">${logo?`<img src="cid:logo" alt="${esc(co)}" style="max-height:60px;max-width:220px;display:block">`:`<div style="font-size:20px;font-weight:700;color:${pc}">${esc(co)}</div>`}</td></tr>
+<tr><td style="padding:12px 28px 8px">${card}${paras}</td></tr>
+<tr><td style="padding:16px 28px 22px;border-top:1px solid #eef1f2;font-size:12px;color:#7b8790;line-height:1.5">${foot}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+function loadPDFLib(){ return window.jspdf?Promise.resolve():loadScript('jspdf.umd.min.js'); }
+const pdfTxt=s=>String(s??'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\u2026/g,'...').replace(/[^\x00-\xff]/g,'');
+async function invoicePDF(id){
+  await loadPDFLib();
+  const i=S.invoices.find(x=>x.id===id), a=acct(i.accountId), st=S.settings;
+  const items=(i.items&&i.items.length)?i.items:[{desc:i.description||'Services',qty:1,rate:i.amount}];
+  const sub=items.reduce((t,x)=>t+x.qty*x.rate,0), tax=sub*(Number(i.taxRate)||0)/100;
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}), W=612, L=50, R=W-50;
+  const pc=accentColor(), rgb=[1,3,5].map(k=>parseInt(pc.slice(k,k+2),16)), light=rgb.map(c=>Math.round(c*0.12+255*0.88));
+  const T=(s,x,y,o)=>doc.text(pdfTxt(s),x,y,o), grey=()=>doc.setTextColor(102,115,124), ink=()=>doc.setTextColor(29,42,51);
+  let y=50, ly=y;
+  const logo=companyLogo();
+  if(logo){ try{ const p=doc.getImageProperties(logo); const k=Math.min(170/p.width,55/p.height,1); doc.addImage(logo,'PNG',L,y,p.width*k,p.height*k); ly=y+p.height*k+14; }catch(e){} }
+  ink(); doc.setFont('helvetica','bold'); doc.setFontSize(14); T(st.myCompany||st.myName||companyName(),L,ly+4); doc.setFont('helvetica','normal'); doc.setFontSize(10); ly+=19;
+  for(const line of String(st.bizAddress||'').split('\n').filter(Boolean)){ T(line,L,ly); ly+=13; }
+  const cline=[st.myPhone,st.bizEmail].filter(Boolean).join('  |  '); if(cline){ T(cline,L,ly); ly+=13; }
+  doc.setTextColor(...rgb); doc.setFont('helvetica','bold'); doc.setFontSize(28); T('INVOICE',R,y+22,{align:'right'});
+  ink(); doc.setFontSize(12); T('#'+i.number,R,y+42,{align:'right'});
+  if(i.status==='Void'){ doc.setTextColor(192,57,43); doc.setFontSize(16); T('VOID',R,y+64,{align:'right'}); }
+  else if(!isOpen(i)){ doc.setTextColor(30,132,73); doc.setFontSize(16); T('PAID',R,y+64,{align:'right'}); }
+  y=Math.max(ly,y+74)+6; doc.setDrawColor(...rgb); doc.setLineWidth(2.5); doc.line(L,y,R,y); y+=26;
+  const top=y; grey(); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); T('BILL TO',L,y); y+=15;
+  ink(); doc.setFont('helvetica','bold'); doc.setFontSize(11); T(a?.name||'',L,y); y+=14; doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  const who=a?.contact2||a?.contact; if(who){ T(who,L,y); y+=13; }
+  for(const line of String(a?.address||'').replace(/^[\s,]+/,'').split('\n').filter(Boolean)){ T(line,L,y); y+=13; }
+  let ry=top; const meta=(lab,val,bold)=>{ grey(); doc.setFontSize(8.5); doc.setFont('helvetica','normal'); T(lab,R,ry,{align:'right'}); ry+=14; ink(); doc.setFontSize(10.5); doc.setFont('helvetica',bold?'bold':'normal'); T(val,R,ry,{align:'right'}); ry+=18; };
+  meta('INVOICE DATE',fmtDate(i.issueDate)); meta('DUE DATE',fmtDate(i.dueDate),true); if(i.description) meta('PO / REF',i.description);
+  y=Math.max(y,ry)+14;
+  const cQ=R-190, cR=R-110, head=()=>{ doc.setFillColor(...light); doc.rect(L,y,R-L,22,'F'); ink(); doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
+    T('DESCRIPTION',L+8,y+14); T('QTY',cQ,y+14,{align:'right'}); T('RATE',cR,y+14,{align:'right'}); T('AMOUNT',R-8,y+14,{align:'right'}); y+=22; doc.setFont('helvetica','normal'); doc.setFontSize(10); };
+  head();
+  for(const x of items){
+    const lines=doc.splitTextToSize(pdfTxt(x.desc||''),cQ-L-60), h=Math.max(1,lines.length)*13+12;
+    if(y+h>730){ doc.addPage(); y=50; head(); }
+    ink(); doc.text(lines,L+8,y+16); T(String(x.qty),cQ,y+16,{align:'right'}); T(money(x.rate),cR,y+16,{align:'right'}); T(money(x.qty*x.rate),R-8,y+16,{align:'right'});
+    y+=h; doc.setDrawColor(226,231,234); doc.setLineWidth(0.7); doc.line(L,y,R,y);
+  }
+  y+=12; if(y>640){ doc.addPage(); y=50; }
+  const tot=(lab,val,big)=>{ doc.setFont('helvetica',big?'bold':'normal'); doc.setFontSize(big?13:10.5); ink(); T(lab,R-200,y+12); T(val,R-8,y+12,{align:'right'}); y+=big?24:18; };
+  tot('Subtotal',money(sub)); if(tax) tot(`Sales tax (${i.taxRate}%)`,money(tax)); tot('Total',money(i.amount)); if(Number(i.paid)) tot('Paid','-'+money(i.paid));
+  doc.setDrawColor(29,42,51); doc.setLineWidth(1.2); doc.line(R-200,y+2,R,y+2); y+=6; tot('Balance due',money(balance(i)),true);
+  const box=(lab,text)=>{ const lines=doc.splitTextToSize(pdfTxt(text),R-L-28); const h=lines.length*13+(lab?30:18); if(y+h>750){ doc.addPage(); y=50; }
+    doc.setFillColor(245,247,248); doc.roundedRect(L,y,R-L,h,5,5,'F'); let by=y+16; if(lab){ grey(); doc.setFontSize(8.5); doc.setFont('helvetica','normal'); T(lab,L+14,by); by+=14; }
+    ink(); doc.setFontSize(10); doc.text(lines,L+14,by); y+=h+12; };
+  y+=10; if(i.note) box('',i.note); if(st.payInstructions) box('PAYMENT',st.payInstructions);
+  grey(); doc.setFontSize(10); T('Thank you for your business!',W/2,Math.max(y+20,0)<760?y+20:760,{align:'center'});
+  return doc.output('datauristring').split(',')[1];
+}
+const invFileName=i=>`Invoice ${i.number}${acct(i.accountId)?' - '+acct(i.accountId).name:''}.pdf`;
+async function downloadInvoicePDF(id){ const i=S.invoices.find(x=>x.id===id); const b64=await invoicePDF(id); const a=document.createElement('a'); a.href='data:application/pdf;base64,'+b64; a.download=mimeName(invFileName(i)); document.body.appendChild(a); a.click(); a.remove(); }
+// tokenP: from getGmailToken(), started inside the click.
+async function gmailSend(tokenP,{to,cc,subject,body,invoiceIds=[]}){
+  let tok=await tokenP;
+  const acctWanted=String(S.settings.mailAccount||'').trim().toLowerCase();
+  if(GEMAIL&&acctWanted&&GEMAIL.toLowerCase()!==acctWanted&&!confirm(`Google is connected as ${GEMAIL}, but Settings says send from ${S.settings.mailAccount}.\n\nOK = send from ${GEMAIL} anyway\nCancel = stop, so you can reconnect with the right account in Settings`)) throw new Error('cancelled');
+  const invs=invoiceIds.map(id=>S.invoices.find(x=>x.id===id)).filter(Boolean);
+  const attachments=[]; for(const i of invs) attachments.push({type:'application/pdf',name:invFileName(i),b64:await invoicePDF(i.id)});
+  const logo=companyLogo(), inline=[];
+  if(/^data:image\/(png|jpe?g|gif);base64,/.test(logo)) inline.push({cid:'logo',name:'logo.'+(logo.match(/image\/(\w+)/)[1]),type:logo.slice(5,logo.indexOf(';')),b64:logo.split(',')[1]});
+  const html=emailHTML(body,invs).replace(inline.length?/$^/:/<img src="cid:logo"[^>]*>/, inline.length?'':`<div style="font-size:20px;font-weight:700;color:${accentColor()}">${esc(companyName())}</div>`);
+  const raw=buildMime({to,cc,subject,text:body,html,inline,attachments,fromName:S.settings.myCompany||companyName(),fromAddr:GEMAIL||S.settings.mailAccount||''});
+  const send=t=>fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw:utf8b64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})});
+  let r=await send(tok);
+  if(r.status===401){ gDisconnect(); throw new Error('Your Google connection expired. Click Send again to reconnect.'); }
+  if(!r.ok){ let m=''; try{ m=(await r.json()).error.message; }catch(e){} throw new Error('Gmail refused the email'+(m?': '+m:` (error ${r.status})`)); }
+  return true;
+}
+function sendErr(e,btn,label){ if(btn){ btn.disabled=false; btn.textContent=label; } if(e&&e.message!=='cancelled') alert(e.message||String(e)); }
+function gmailSetupHelp(){
+  openDlg('Set up one-click sending',`<ol style="line-height:1.7;padding-left:20px;margin-top:0">
+    <li>Go to <b>console.cloud.google.com</b>, signed in as the Gmail you send from.</li>
+    <li><b>Select a project → New project</b>, name it, click <b>Create</b>.</li>
+    <li>Search <b>Gmail API</b> → <b>Enable</b>.</li>
+    <li>Search <b>Google Auth Platform</b> → <b>Get started</b>. Fill in an app name and your email, choose <b>External</b>, finish.</li>
+    <li>In <b>Audience</b>, under <b>Test users</b>, add the Gmail you send from.</li>
+    <li>In <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Under <b>Authorized JavaScript origins</b> add <code>${esc(location.origin)}</code> → <b>Create</b>.</li>
+    <li>Copy the <b>Client ID</b> (ends in .apps.googleusercontent.com) and paste it in Settings here, then click <b>Connect Gmail</b>.</li></ol>
+    <p class="small muted">The first time, Google shows "Google hasn't verified this app". Click <b>Continue</b>. That's normal for a private business app.</p>`,
+    `<button class="btn" onclick="dlg.close()">Got it</button>`);
+}
+function gmailSettingsBlock(){
+  const cid=gClientId();
+  return `<div class="full" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px"><label>One-click sending (connect Gmail so "Send" sends right away)</label>
+    <input id="s_gcid" value="${esc(cid)}" placeholder="Google Client ID: paste it here" spellcheck="false" autocomplete="off">
+    <div class="row" style="margin-top:8px;gap:8px;align-items:center">
+      ${cid?(gConnected()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected${GEMAIL?' as '+esc(GEMAIL):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gswitch">Use a different account</button><button class="btn sm ghost" id="s_gdis">Disconnect</button>`
+        :`<button class="btn sm" id="s_gconn">Connect Gmail</button><span class="small muted">Not connected right now. You'll also be asked automatically when you press Send.</span>`):''}
+      <a href="#" id="s_ghelp" class="small">How to get a Client ID</a></div>
+    <div class="small muted" style="margin-top:6px">${cid?'Emails go out from your Gmail with your logo, and invoices are attached as PDFs automatically. They show in your Gmail Sent folder.':'Without this, Send opens Gmail and you click Send there.'}</div></div>`;
+}
+async function saveShared(key,val){
+  for(const loc of DB.locations){ const settings={...(loc.settings||{}),[key]:val};
+    const {error}=await sb.from('locations').update({settings}).eq('id',loc.id); if(error){ alert('Could not save: '+error.message); return false; } loc.settings=settings; }
+  S.settings[key]=val; return true;
+}
+function bindGmailSettings(){
+  if(!$('#s_gcid')) return;
+  loadGIS().catch(()=>{});
+  $('#s_gcid').onchange=async()=>{ const v2=$('#s_gcid').value.trim();
+    if(v2&&!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(v2)) return alert("That doesn't look like a Client ID. It should end in .apps.googleusercontent.com (don't use the Client secret).");
+    gDisconnect(); tokenClient=null; if(await saveShared('gClientId',v2)){ toast('✓ Saved'); render(); } };
+  $('#s_ghelp').onclick=e=>{ e.preventDefault(); gmailSetupHelp(); };
+  const conn=force=>getGmailToken(force).then(()=>{ toast('✓ Gmail connected'); render(); }).catch(e=>alert(e.message));
+  if($('#s_gconn')) $('#s_gconn').onclick=()=>conn(false);
+  if($('#s_gswitch')) $('#s_gswitch').onclick=()=>conn(true);
+  if($('#s_gdis')) $('#s_gdis').onclick=()=>{ gDisconnect(); toast('Disconnected'); render(); };
+  if($('#s_gtest')) $('#s_gtest').onclick=()=>{ const me=GEMAIL||S.settings.mailAccount; const b=$('#s_gtest'); b.disabled=true; b.textContent='Sending…';
+    gmailSend(getGmailToken(),{to:me,subject:'Test from your hotel accounts app',body:'This is a test email sent with one click from your hotel accounts app.\n\nIf you can see your logo above, everything is set up.'})
+      .then(()=>{ toast('✓ Test email sent to '+me); b.disabled=false; b.textContent='Send me a test email'; }).catch(e=>sendErr(e,b,'Send me a test email')); };
+}
+
 /* ============ Custom hotel labels ============ */
 const LABEL_COLORS=[['#0f7c8c','Teal'],['#2e6fb7','Blue'],['#1e8449','Green'],['#b9770e','Amber'],['#c0392b','Red'],['#c2185b','Pink'],['#7d3c98','Purple'],['#6b6b6b','Grey']];
 function getLabels(){ const l=curLoc(); const own=l.settings&&l.settings.labels; if(Array.isArray(own)) return own; const any=DB.locations.find(x=>x.settings&&Array.isArray(x.settings.labels)); return any?any.settings.labels:[]; }
@@ -1521,7 +1710,7 @@ function reviewRequest(id){
     <div class="full"><label>Subject</label><input id="q_sub" value="${esc(r.subject)}" ${editable?'':'disabled'}></div>
     <div class="full"><label>Message</label><textarea id="q_body" style="min-height:260px" ${editable?'':'disabled'}>${esc(r.body)}</textarea></div></div>
     ${admin&&r.invoice_id?`<p class="small muted">This email is about an invoice. ${inv?'<a href="#" id="q_prev">Open the invoice</a>, save it as a PDF, and attach it in Gmail before sending.':'Switch to the hotel\u2019s location to open the invoice PDF.'}</p>`:''}`,
-  admin&&editable?`<button class="btn ghost" id="q_ret" style="margin-right:auto">Send back…</button><button class="btn ghost" onclick="dlg.close()">Close</button><button class="btn" id="q_ok">✓ Approve &amp; ${{gmail:'open in Gmail',outlook:'open in Outlook',o365:'open in Outlook',mailto:'open email app'}[S.settings.mailVia]||'send'}</button>`
+  admin&&editable?`<button class="btn ghost" id="q_ret" style="margin-right:auto">Send back…</button><button class="btn ghost" onclick="dlg.close()">Close</button><button class="btn" id="q_ok">✓ Approve &amp; ${directOn()?'send':{gmail:'open in Gmail',outlook:'open in Outlook',o365:'open in Outlook',mailto:'open email app'}[S.settings.mailVia]||'send'}</button>`
   :!admin&&editable?`<button class="btn ghost" onclick="dlg.close()">Close</button><button class="btn" id="q_ok">${r.status==='returned'?'Resubmit for approval':'Save changes'}</button>`
   :`<button class="btn" onclick="dlg.close()">Close</button>`);
   if(dlg.querySelector('#q_prev')) dlg.querySelector('#q_prev').onclick=e=>{ e.preventDefault(); printInvoice(inv.id); };
@@ -1530,10 +1719,13 @@ function reviewRequest(id){
   if(dlg.querySelector('#q_ok')) dlg.querySelector('#q_ok').onclick=async()=>{
     const x=vals(); if(!x.to_addr) return alert('Add an email address.');
     if(admin){
-      if(!openMail(x.to_addr,x.cc,x.subject,x.body)) return;
+      const direct=directOn();
+      if(direct){ const btn=dlg.querySelector('#q_ok'), lab=btn.textContent; btn.disabled=true; btn.textContent='Sending…';
+        try{ await gmailSend(getGmailToken(),{to:x.to_addr,cc:x.cc,subject:x.subject,body:x.body,invoiceIds:r.invoice_id&&S.invoices.some(i=>i.id===r.invoice_id)?[r.invoice_id]:[]}); }catch(e){ return sendErr(e,btn,lab); } }
+      else if(!openMail(x.to_addr,x.cc,x.subject,x.body)) return;
       if(await updateRequest(id,{...x,status:'sent',decided_at:new Date().toISOString(),decided_by:ME.id})){
         await addActivityRemote(r.account_id,{type:'email',text:x.body,subject:`Email: ${x.subject} (written by ${repName(r.rep_id)}, approved)`});
-        dlg.close(); toast('Approved. Click Send in Gmail to finish ✓'); render(); }
+        dlg.close(); toast(direct?'✓ Approved and sent':'Approved. Click Send in Gmail to finish ✓'); render(); }
     } else {
       if(await updateRequest(id,{...x,status:'pending'})){ dlg.close(); toast(r.status==='returned'?'Resubmitted for approval ✓':'Saved'); render(); }
     }
@@ -1588,7 +1780,9 @@ You'll go straight in with no waiting. Save the link as a bookmark so you can fi
 Thanks,
 ${me}`};
 }
-function sendInvite(i){ const t=inviteText(i); if(openMail(i.email,'',t.subject,t.body)) toast('Invite opened in your email. Click Send to finish'); }
+function sendInvite(i){ const t=inviteText(i);
+  if(directOn()){ gmailSend(getGmailToken(),{to:i.email,subject:t.subject,body:t.body}).then(()=>toast('✓ Invite sent to '+i.email)).catch(e=>sendErr(e)); return; }
+  if(openMail(i.email,'',t.subject,t.body)) toast('Invite opened in your email. Click Send to finish'); }
 function memberForm(email){
   const i=email?DB.team_invites.find(x=>x.email===email):{name:'',email:'',role:'rep',commission_rate:''};
   openDlg(email?'Edit invite':'Add team member',`<div class="form">
@@ -1957,7 +2151,7 @@ async function start(user){
   document.body.classList.remove('auth');
   buildS(); setSync(''); go('dashboard');
   setTimeout(maybeAutoProspect,1500);
-  setTimeout(maybeAutoNews,20000);
+  setTimeout(maybeAutoNews,20000); setTimeout(()=>{ if(directOn()){ loadGIS().catch(()=>{}); loadPDFLib().catch(()=>{}); } },1500);
 }
 sb.auth.onAuthStateChange((event)=>{
   if(event==='PASSWORD_RECOVERY'){ setTimeout(async()=>{ const p=prompt('Choose a new password (at least 6 characters):'); if(p&&p.length>=6){ const {error}=await sb.auth.updateUser({password:p}); alert(error?'Could not set password: '+error.message:'Password updated ✓'); } },300); }
