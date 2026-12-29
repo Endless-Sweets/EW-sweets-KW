@@ -1621,14 +1621,14 @@ function loadGIS(){
   return gisP=loadScript('https://accounts.google.com/gsi/client').then(()=>{
     tokenCid=cid;
     tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,
-      scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',
+      scope:'https://www.googleapis.com/auth/gmail.send',
       callback:async r=>{
         if(r.error) return finishToken(new Error(r.error_description||r.error));
         const granted=String(r.scope||'');
         if(r.scope&&!granted.includes('gmail.send')){ nextPrompt='consent'; try{ google.accounts.oauth2.revoke(r.access_token,()=>{}); }catch(e){}
           return finishToken(new Error(SCOPE_MSG)); }
         GTOKEN=r.access_token; GEXP=Date.now()+(Number(r.expires_in)||3600)*1000;
-        try{ const u=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+GTOKEN}}).then(x=>x.json()); GEMAIL=u.email||''; }catch(e){}
+        GEMAIL='';
         sessionStorage.setItem('gtok',JSON.stringify({tok:GTOKEN,exp:GEXP,email:GEMAIL}));
         finishToken(null,GTOKEN); if(view==='settings') render();
       },
@@ -1656,7 +1656,7 @@ async function checkServerMail(){
 const srvOn=()=>!!(SRV&&SRV.connected);
 function connectPermanent(onDone){
   if(!window.google||!google.accounts||!tokenCid){ loadGIS().catch(()=>{}); return alert('Still connecting to Google. Wait a second and click again.'); }
-  const o={client_id:gClientId(),scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',ux_mode:'popup',
+  const o={client_id:gClientId(),scope:'https://www.googleapis.com/auth/gmail.send',ux_mode:'popup',
     callback:async r=>{
       if(r.error) return alert('Google: '+(r.error_description||r.error));
       if(r.scope&&!String(r.scope).includes('gmail.send')) return alert(SCOPE_MSG);
@@ -1805,7 +1805,7 @@ function gmailSettingsBlock(){
     <div style="margin-bottom:8px"><label style="font-size:13px">Sender name (what customers see the email is from)</label><input id="s_sender" value="${esc(S.settings.senderName||'')}" placeholder="${esc(S.settings.myCompany||companyName())}" style="max-width:320px"></div>
     <input id="s_gcid" value="${esc(cid)}" placeholder="Google Client ID: paste it here" spellcheck="false" autocomplete="off">
     <div class="row" style="margin-top:8px;gap:8px;align-items:center">
-      ${cid&&srvOn()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected on all devices${SRV.email?' as '+esc(SRV.email):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gperm">Use a different account</button><button class="btn sm ghost" id="s_sdis">Disconnect</button>`
+      ${cid&&srvOn()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected on all devices${(SRV.email||S.settings.mailAccount)?' as '+esc(SRV.email||S.settings.mailAccount):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gperm">Use a different account</button><button class="btn sm ghost" id="s_sdis">Disconnect</button>`
        :cid&&SRV&&!SRV.setup?`<button class="btn sm" id="s_gperm">Connect Gmail</button><span class="small muted">Connect once and it stays connected on every device.</span>`
        :cid?(gConnected()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected${GEMAIL?' as '+esc(GEMAIL):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gswitch">Use a different account</button><button class="btn sm ghost" id="s_gdis">Disconnect</button>`
         :`<button class="btn sm" id="s_gconn">Connect Gmail</button><span class="small muted">Not connected right now. You'll also be asked automatically when you press Send.</span>`):''}
