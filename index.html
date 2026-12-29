@@ -1427,7 +1427,8 @@ document.getElementById('app').addEventListener('click',e=>{
 /* ============ One-click sending through Gmail ============ */
 let GTOKEN=null, GEXP=0, GEMAIL='', gisP=null, tokenClient=null, tokenCid='', tokenWaiters=[], nextPrompt='';
 try{ const t=JSON.parse(sessionStorage.getItem('gtok')||'null'); if(t&&t.exp>Date.now()+60000){ GTOKEN=t.tok; GEXP=t.exp; GEMAIL=t.email||''; } }catch(e){}
-function gClientId(){ const own=S.settings&&S.settings.gClientId; if(own) return own; const any=DB.locations.find(x=>x.settings&&x.settings.gClientId); return any?any.settings.gClientId:''; }
+function gClientId(){ const own=S.settings&&S.settings.gClientId; if(own) return own; const any=DB.locations.find(x=>x.settings&&typeof x.settings.gClientId==='string'); return any?any.settings.gClientId:DEFAULT_GCID; }
+const DEFAULT_GCID='781630680853-qp36fmo0liiq3qgu5emucetvpisrpjk2.apps.googleusercontent.com';
 const directOn=()=>isAdmin()&&!!gClientId()&&(S.settings.mailVia||'gmail')==='gmail';
 const gConnected=()=>!!GTOKEN&&GEXP>Date.now()+60000;
 const scriptP={};
