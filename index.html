@@ -1625,7 +1625,7 @@ function loadGIS(){
       callback:async r=>{
         if(r.error) return finishToken(new Error(r.error_description||r.error));
         const granted=String(r.scope||'');
-        if(r.scope&&!granted.includes('gmail.send')){ nextPrompt='consent'; try{ google.accounts.oauth2.revoke(r.access_token,()=>{}); }catch(e){}
+        if(r.scope&&!granted.includes('gmail.send')){ nextPrompt='consent';
           return finishToken(new Error(SCOPE_MSG)); }
         GTOKEN=r.access_token; GEXP=Date.now()+(Number(r.expires_in)||3600)*1000;
         GEMAIL='';
@@ -1662,7 +1662,7 @@ function connectPermanent(onDone){
       if(r.scope&&!String(r.scope).includes('gmail.send')) return alert(SCOPE_MSG);
       const {data,error}=await sb.functions.invoke('gmail',{body:{action:'connect',code:r.code}});
       if(error||!data||!data.ok) return alert((data&&data.message)||'Could not connect: '+(error&&error.message||'unknown error'));
-      SRV={connected:true,email:data.email||''}; gDisconnect(); toast('✓ Gmail connected on all devices'); onDone&&onDone();
+      SRV={connected:true,email:data.email||''}; gForget(); toast('✓ Gmail connected on all devices'); onDone&&onDone();
     },
     error_callback:e=>{ if(e&&e.type!=='popup_closed') alert(e&&e.type==='popup_failed_to_open'?'Your browser blocked the Google pop-up. Allow pop-ups for this page and try again.':'Google sign-in failed.'); }};
   if(S.settings.mailAccount) o.login_hint=S.settings.mailAccount;
@@ -1677,6 +1677,7 @@ function getGmailToken(force){
     const o={prompt:force?'select_account':nextPrompt}; const hint=S.settings.mailAccount; if(hint) o.login_hint=hint;
     nextPrompt=''; tokenClient.requestAccessToken(o); });
 }
+function gForget(){ GTOKEN=null; GEXP=0; GEMAIL=''; sessionStorage.removeItem('gtok'); }
 function gDisconnect(){ try{ if(GTOKEN&&window.google) google.accounts.oauth2.revoke(GTOKEN,()=>{}); }catch(e){} GTOKEN=null; GEXP=0; GEMAIL=''; sessionStorage.removeItem('gtok'); }
 
 const utf8b64=str=>{ const b=new TextEncoder().encode(str); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(s); };
@@ -1779,9 +1780,9 @@ async function gmailSend(tokenP,{to,cc,subject,body,invoiceIds=[]}){
     return true; }
   const send=t=>fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw:rawB64})});
   let r=await send(tok);
-  if(r.status===401){ gDisconnect(); throw new Error('Your Google connection expired. Click Send again to reconnect.'); }
+  if(r.status===401){ gForget(); throw new Error('Your Google connection expired. Click Send again to reconnect.'); }
   if(r.status===403){ let m=''; try{ m=(await r.clone().json()).error.message||''; }catch(e){}
-    if(/scope/i.test(m)){ gDisconnect(); nextPrompt='consent'; throw new Error(SCOPE_MSG); } }
+    if(/scope/i.test(m)){ gForget(); nextPrompt='consent'; throw new Error(SCOPE_MSG); } }
   if(!r.ok){ let m=''; try{ m=(await r.json()).error.message; }catch(e){} throw new Error('Gmail refused the email'+(m?': '+m:` (error ${r.status})`)); }
   return true;
 }
@@ -1824,7 +1825,7 @@ function bindGmailSettings(){
   loadGIS().catch(()=>{});
   $('#s_gcid').onchange=async()=>{ const v2=$('#s_gcid').value.trim();
     if(v2&&!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(v2)) return alert("That doesn't look like a Client ID. It should end in .apps.googleusercontent.com (don't use the Client secret).");
-    gDisconnect(); tokenClient=null; if(await saveShared('gClientId',v2)){ toast('✓ Saved'); render(); } };
+    gForget(); tokenClient=null; if(await saveShared('gClientId',v2)){ toast('✓ Saved'); render(); } };
   $('#s_sender').onchange=()=>{ S.settings.senderName=$('#s_sender').value.trim(); save(); toast('✓ Saved: emails will be from "'+senderName()+'"'); };
   $('#s_ghelp').onclick=e=>{ e.preventDefault(); gmailSetupHelp(); };
   const conn=force=>getGmailToken(force).then(()=>{ toast('✓ Gmail connected'); render(); }).catch(e=>alert(e.message));
@@ -1834,7 +1835,7 @@ function bindGmailSettings(){
   if($('#s_srvre')) $('#s_srvre').onclick=e=>{ e.preventDefault(); SRV=null; render(); };
   if($('#s_gperm')) $('#s_gperm').onclick=()=>connectPermanent(()=>{ if(view==='settings') render(); });
   if($('#s_sdis')) $('#s_sdis').onclick=async()=>{ if(!confirm('Disconnect Gmail? Send will open Gmail again until you reconnect.')) return; await sb.functions.invoke('gmail',{body:{action:'disconnect'}}); SRV={connected:false,email:''}; toast('Disconnected'); render(); };
-  if($('#s_gdis')) $('#s_gdis').onclick=()=>{ gDisconnect(); toast('Disconnected'); render(); };
+  if($('#s_gdis')) $('#s_gdis').onclick=()=>{ gForget(); toast('Disconnected'); render(); };
   if($('#s_gtest')) $('#s_gtest').onclick=()=>{ const me=(srvOn()&&SRV.email)||GEMAIL||S.settings.mailAccount; const b=$('#s_gtest'); b.disabled=true; b.textContent='Sending…';
     gmailSend(getGmailToken(),{to:me,subject:'Test from your hotel accounts app',body:'This is a test email sent with one click from your hotel accounts app.\n\nIf you can see your logo above, everything is set up.'})
       .then(()=>{ toast('✓ Test email sent to '+me); b.disabled=false; b.textContent='Send me a test email'; }).catch(e=>sendErr(e,b,'Send me a test email')); };
