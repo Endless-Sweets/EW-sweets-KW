@@ -1640,8 +1640,17 @@ let SRV=null; // null = not checked, false = not set up, {connected,email} or {s
 async function checkServerMail(){
   if(!isAdmin()){ SRV=false; return SRV; }
   try{ const {data,error}=await sb.functions.invoke('gmail',{body:{action:'status'}});
-    if(error||!data) SRV=false; else if(data.ok) SRV={connected:!!data.connected,email:data.email||''}; else if(data.error==='setup') SRV={setup:data.message}; else SRV=false;
-  }catch(e){ SRV=false; }
+    if(error){ const st=error.context&&error.context.status; let body=''; try{ body=await error.context.text(); }catch(e){}
+      SRV={setup:st===404?'Supabase has no Edge Function named "gmail". Check the name under Edge Functions (it must be exactly gmail, all lowercase).'
+        :st===401?'Supabase refused the request (401). Open the gmail function in Supabase, go to its Details/Settings, and turn OFF "Verify JWT" (or "Enforce JWT"), then save.'
+        :st?`The gmail function answered with an error (${st})${body?': '+body.slice(0,200):''}. Check that you pasted all of the code.`
+        :'Could not reach the gmail function ('+(error.message||'no answer')+'). Make sure it is deployed in Supabase → Edge Functions.'}; }
+    else if(!data) SRV={setup:'The gmail function gave an empty answer.'};
+    else if(data.ok) SRV={connected:!!data.connected,email:data.email||''};
+    else if(data.error==='setup') SRV={setup:data.message};
+    else if(data.error==='forbidden') SRV={setup:data.message};
+    else SRV={setup:data.message||'Unknown problem.'};
+  }catch(e){ SRV={setup:'Could not reach the gmail function: '+e.message}; }
   return SRV;
 }
 const srvOn=()=>!!(SRV&&SRV.connected);
@@ -1801,7 +1810,7 @@ function gmailSettingsBlock(){
        :cid?(gConnected()?`<span class="badge" style="background:var(--good-bg,#e3f5ea);color:#1e8449">Connected${GEMAIL?' as '+esc(GEMAIL):''}</span><button class="btn sm ghost" id="s_gtest">Send me a test email</button><button class="btn sm ghost" id="s_gswitch">Use a different account</button><button class="btn sm ghost" id="s_gdis">Disconnect</button>`
         :`<button class="btn sm" id="s_gconn">Connect Gmail</button><span class="small muted">Not connected right now. You'll also be asked automatically when you press Send.</span>`):''}
       <a href="#" id="s_ghelp" class="small">How to get a Client ID</a></div>
-    ${SRV&&SRV.setup?`<div class="small" style="color:var(--amber);margin-top:6px">Permanent connection isn't finished: ${esc(SRV.setup)}</div>`:''}
+    ${SRV&&SRV.setup?`<div class="small" style="color:var(--amber);margin-top:6px">Permanent connection isn't working yet: ${esc(SRV.setup)} <a href="#" id="s_srvre">Check again</a></div>`:''}
     ${SRV===null&&cid?'<div class="small muted" style="margin-top:6px">Checking connection…</div>':''}
     <div class="small muted" style="margin-top:6px">${cid?'Emails go out from your Gmail with your logo, and invoices are attached as PDFs automatically. They show in your Gmail Sent folder.':'Without this, Send opens Gmail and you click Send there.'}</div></div>`;
 }
@@ -1822,6 +1831,7 @@ function bindGmailSettings(){
   if($('#s_gconn')) $('#s_gconn').onclick=()=>conn(false);
   if($('#s_gswitch')) $('#s_gswitch').onclick=()=>conn(true);
   if(SRV===null) checkServerMail().then(()=>{ if(view==='settings') render(); });
+  if($('#s_srvre')) $('#s_srvre').onclick=e=>{ e.preventDefault(); SRV=null; render(); };
   if($('#s_gperm')) $('#s_gperm').onclick=()=>connectPermanent(()=>{ if(view==='settings') render(); });
   if($('#s_sdis')) $('#s_sdis').onclick=async()=>{ if(!confirm('Disconnect Gmail? Send will open Gmail again until you reconnect.')) return; await sb.functions.invoke('gmail',{body:{action:'disconnect'}}); SRV={connected:false,email:''}; toast('Disconnected'); render(); };
   if($('#s_gdis')) $('#s_gdis').onclick=()=>{ gDisconnect(); toast('Disconnected'); render(); };
