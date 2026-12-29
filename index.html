@@ -1433,6 +1433,7 @@ const directOn=()=>isAdmin()&&!!gClientId()&&(S.settings.mailVia||'gmail')==='gm
 const gConnected=()=>!!GTOKEN&&GEXP>Date.now()+60000;
 const scriptP={};
 function loadScript(src){ return scriptP[src]||(scriptP[src]=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.async=true; s.onload=res; s.onerror=()=>{ delete scriptP[src]; rej(new Error('Could not load '+src.split('/')[2]+'. Check your internet connection.')); }; document.head.appendChild(s); })); }
+const SCOPE_MSG='Google did not give the app permission to send email.\n\nClick Connect Gmail (or Send) again. On the Google screen, tick the box next to "Send email on your behalf" (or click "Select all"), then click Continue.';
 function finishToken(err,tok){ const w=tokenWaiters; tokenWaiters=[]; w.forEach(x=>err?x.rej(err):x.res(tok)); }
 function loadGIS(){
   const cid=gClientId(); if(!cid) return Promise.resolve();
@@ -1443,6 +1444,9 @@ function loadGIS(){
       scope:'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',
       callback:async r=>{
         if(r.error) return finishToken(new Error(r.error_description||r.error));
+        const granted=String(r.scope||'');
+        if(r.scope&&!granted.includes('gmail.send')){ nextPrompt='consent'; try{ google.accounts.oauth2.revoke(r.access_token,()=>{}); }catch(e){}
+          return finishToken(new Error(SCOPE_MSG)); }
         GTOKEN=r.access_token; GEXP=Date.now()+(Number(r.expires_in)||3600)*1000;
         try{ const u=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+GTOKEN}}).then(x=>x.json()); GEMAIL=u.email||''; }catch(e){}
         sessionStorage.setItem('gtok',JSON.stringify({tok:GTOKEN,exp:GEXP,email:GEMAIL}));
@@ -1557,6 +1561,8 @@ async function gmailSend(tokenP,{to,cc,subject,body,invoiceIds=[]}){
   const send=t=>fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({raw:utf8b64(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})});
   let r=await send(tok);
   if(r.status===401){ gDisconnect(); throw new Error('Your Google connection expired. Click Send again to reconnect.'); }
+  if(r.status===403){ let m=''; try{ m=(await r.clone().json()).error.message||''; }catch(e){}
+    if(/scope/i.test(m)){ gDisconnect(); nextPrompt='consent'; throw new Error(SCOPE_MSG); } }
   if(!r.ok){ let m=''; try{ m=(await r.json()).error.message; }catch(e){} throw new Error('Gmail refused the email'+(m?': '+m:` (error ${r.status})`)); }
   return true;
 }
